@@ -1,4 +1,3 @@
-import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import {
   CATEGORIES,
   defaultContent,
@@ -14,7 +13,6 @@ import {
 import { db } from "./db";
 import { ContentDoc } from "./models";
 
-export const CONTENT_TAG = "content";
 type Section = keyof ContentRecord;
 
 /** The stored content merged over the defaults, straight from the database (not cached). */
@@ -32,19 +30,14 @@ export async function loadContentRecord(): Promise<ContentRecord> {
 }
 
 /**
- * Website content for pages, cached until the admin saves a change (which revalidates the tag).
- * If the database can't be reached, the site falls back to the built-in content for a few minutes.
+ * Website content (GET /api/content). If the database can't be reached, the built-in content is
+ * sent instead, so the website still shows something.
  */
 export async function getContent() {
-  "use cache";
-  cacheTag(CONTENT_TAG);
   try {
-    const record = await loadContentRecord();
-    cacheLife("max");
-    return toContent(record);
+    return toContent(await loadContentRecord());
   } catch (err) {
     console.error("[content] using built-in content:", err);
-    cacheLife("minutes");
     return toContent(defaultContent());
   }
 }
@@ -55,13 +48,12 @@ function dropNulls<T>(item: T): T {
   return Object.fromEntries(Object.entries(item).filter(([, v]) => v !== null && v !== undefined)) as T;
 }
 
-/** Save one section, then make the website pick it up on the next visit. */
+/** Save one section; the website picks it up the next time it asks GET /api/content. */
 export async function saveSection<K extends Section>(section: K, value: ContentRecord[K]) {
   await db();
   // JSON round-trip leaves out empty optional fields instead of storing them as null
   const clean = JSON.parse(JSON.stringify(value));
   await ContentDoc.updateOne({ _id: "site" }, { $set: { [section]: clean } }, { upsert: true });
-  revalidateTag(CONTENT_TAG, { expire: 0 });
 }
 
 // ── Validation: everything coming from the admin is checked and trimmed before it is stored ──

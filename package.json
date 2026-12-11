@@ -1,32 +1,28 @@
 {
-  "name": "bhaus",
-  "version": "0.1.0",
+  "name": "beehaus-backend",
+  "version": "1.0.0",
   "private": true,
+  "description": "Bee Haus API (https://api.bhaus.in): bookings, availability, admin login and website content",
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 5101",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
+    "start": "next start -p 5101",
     "create-admin": "node --env-file=.env.local scripts/create-admin.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.19",
-    "lenis": "^1.3.30",
     "mongoose": "^9.13.2",
-    "motion": "^14.14.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.0",
-    "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
 }
