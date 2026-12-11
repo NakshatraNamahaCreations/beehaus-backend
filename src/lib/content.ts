@@ -1,0 +1,157 @@
+// ─────────────────────────────────────────────────────────────
+// Website content that the admin panel can edit: suites, add-ons,
+// gallery, contact details and policies.
+//
+// The values in lib/site.ts are the starting point. Whatever the
+// admin saves is stored in MongoDB and replaces that section.
+// This file has no server code, so pages and the browser can both use it.
+// ─────────────────────────────────────────────────────────────
+
+import {
+  addons as defaultAddons,
+  gallery as defaultGallery,
+  locations as defaultLocations,
+  policies as defaultPolicies,
+  site as defaultSite,
+  suites as defaultSuites,
+  type Addon,
+  type GalleryCategory,
+  type Location,
+  type LocationId,
+  type Suite,
+} from "./site";
+
+export type { Addon, GalleryCategory, Location, LocationId, Suite };
+
+export type GalleryItem = { label: string; category: GalleryCategory; image: string; tall?: boolean };
+export type Policy = { label: string; value: string };
+export type PolicySection = { title: string; text: string };
+
+/** A suite as stored: `hidden` suites stay in the admin (and keep their bookings) but are not shown on the website. */
+export type SuiteRecord = Suite & { hidden?: boolean };
+export type AddonRecord = Addon & { hidden?: boolean };
+
+/** Contact details and policies, edited together on one admin page. */
+export type Settings = {
+  phone: string;
+  whatsapp: string; // digits only, with country code
+  email: string;
+  instagramHandle: string;
+  instagramUrl: string;
+  checkIn: string;
+  checkOut: string;
+  arrivals: string;
+  locations: Location[];
+  policies: Policy[];
+  houseRules: string[];
+  cancellation: PolicySection[];
+};
+
+/** Everything the admin can edit, as stored. */
+export type ContentRecord = {
+  suites: SuiteRecord[];
+  addons: AddonRecord[];
+  gallery: GalleryItem[];
+  settings: Settings;
+};
+
+export const CATEGORIES: GalleryCategory[] = ["Suites", "Spaces", "Romantic Setups"];
+export const LOCATION_IDS: LocationId[] = ["jp-nagar", "5th-stage"];
+
+// TODO (from the original site): review these with the Bee Haus team
+const defaultHouseRules = [
+  `Check-in is from ${defaultSite.checkIn} and check-out is until ${defaultSite.checkOut}. Early check-in or late check-out depends on availability.`,
+  "A valid government photo ID is required for every guest at check-in.",
+  "Only guests named in the booking may stay in the suite. Visitors are not permitted.",
+  "Smoking is not allowed indoors. A fine of ₹2,000 applies.",
+  "Pets are not permitted.",
+  "Please keep music and noise at a level that respects neighbours, especially after 10:00 PM.",
+  "Please use the jacuzzi and plunge pool responsibly. Do not use glassware in or around the water.",
+  "Any damage to the property, furnishings or decor will be charged at actual cost.",
+  "Outside decorations, confetti, candles with open flame and party poppers are not allowed without prior approval.",
+];
+
+const defaultCancellation: PolicySection[] = [
+  { title: "Free cancellation", text: "Cancel up to 7 days before your check-in date for a full refund of the amount paid." },
+  {
+    title: "Within 7 days of check-in",
+    text: "Cancellations made within 7 days of check-in are not eligible for a refund. We're happy to help you move your dates, subject to availability.",
+  },
+  {
+    title: "No-shows",
+    text: "If you don't arrive on the check-in date without informing us, the booking is treated as a no-show and is non-refundable.",
+  },
+  { title: "How refunds work", text: "Approved refunds are processed to the original payment method within 7–10 working days." },
+];
+
+/** The content as it was before anything was edited in the admin panel. */
+export function defaultContent(): ContentRecord {
+  return structuredClone({
+    suites: defaultSuites,
+    addons: defaultAddons.map((a) => ({ ...a, hidden: true })), // celebration decor is not offered
+    gallery: defaultGallery,
+    settings: {
+      phone: defaultSite.phone,
+      whatsapp: defaultSite.whatsapp,
+      email: defaultSite.email,
+      instagramHandle: defaultSite.instagram.handle,
+      instagramUrl: defaultSite.instagram.url,
+      checkIn: defaultSite.checkIn,
+      checkOut: defaultSite.checkOut,
+      arrivals: defaultSite.arrivals,
+      locations: defaultLocations,
+      policies: defaultPolicies,
+      houseRules: defaultHouseRules,
+      cancellation: defaultCancellation,
+    },
+  });
+}
+
+/** "+91 97398 80045" → "tel:+919739880045" */
+export const telHref = (phone: string) => "tel:" + phone.replace(/[^\d+]/g, "");
+
+/**
+ * What pages and components read. `suites` and `addons` are only the ones shown on the
+ * website; `allSuites` / `allAddons` include hidden ones (for the admin and old bookings).
+ */
+export function toContent(record: ContentRecord) {
+  const s = record.settings;
+  const site = {
+    ...defaultSite,
+    phone: s.phone,
+    phoneHref: telHref(s.phone),
+    whatsapp: s.whatsapp,
+    email: s.email,
+    instagram: { handle: s.instagramHandle, url: s.instagramUrl },
+    checkIn: s.checkIn,
+    checkOut: s.checkOut,
+    arrivals: s.arrivals,
+  };
+  return {
+    site,
+    locations: s.locations,
+    suites: record.suites.filter((x) => !x.hidden),
+    allSuites: record.suites,
+    addons: record.addons.filter((x) => !x.hidden),
+    allAddons: record.addons,
+    gallery: record.gallery,
+    policies: s.policies,
+    houseRules: s.houseRules,
+    cancellation: s.cancellation,
+  };
+}
+
+export type Content = ReturnType<typeof toContent>;
+
+/** Look-ups that work on any copy of the content. */
+export const findSuite = (c: Content, slug: string) => c.allSuites.find((s) => s.slug === slug);
+export const findLocation = (c: Content, id: LocationId) => c.locations.find((l) => l.id === id) ?? c.locations[0];
+
+/** "Tulum Suite!" → "tulum-suite" */
+export const slugify = (v: string) =>
+  v
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);

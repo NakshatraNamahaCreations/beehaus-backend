@@ -1,0 +1,85 @@
+import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
+
+export const BOOKING_STATUSES = ["pending", "confirmed", "checked_in", "checked_out", "cancelled"] as const;
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+/** Statuses that occupy the suite's nights. Cancelled and checked-out stays free them. */
+export const HOLDING: BookingStatus[] = ["pending", "confirmed", "checked_in"];
+
+const bookingSchema = new Schema(
+  {
+    ref: { type: String, required: true, unique: true },
+    suite: { type: String, required: true, index: true }, // suite slug
+    checkIn: { type: String, required: true, index: true }, // YYYY-MM-DD
+    checkOut: { type: String, required: true, index: true }, // YYYY-MM-DD (morning of departure)
+    nights: { type: Number, required: true },
+    guests: { type: Number, required: true },
+    name: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    email: { type: String, trim: true },
+    addons: { type: [String], default: [] },
+    notes: { type: String, trim: true },
+    adminNotes: { type: String, trim: true },
+    amount: {
+      stay: Number,
+      stayGst: Number,
+      addons: Number,
+      total: Number,
+    },
+    status: { type: String, enum: BOOKING_STATUSES, default: "pending", index: true },
+    source: { type: String, enum: ["website", "admin"], default: "website" },
+  },
+  { timestamps: true },
+);
+
+const blockSchema = new Schema(
+  {
+    suite: { type: String, required: true, index: true },
+    from: { type: String, required: true }, // first blocked night
+    to: { type: String, required: true }, // day after the last blocked night
+    reason: { type: String, trim: true, default: "Blocked" },
+  },
+  { timestamps: true },
+);
+
+const adminSchema = new Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, trim: true, default: "Admin" },
+    passwordHash: { type: String, required: true },
+  },
+  { timestamps: true },
+);
+
+/** Editable website content: one document (`_id: "site"`); each section replaces the default from lib/site.ts once saved. */
+const contentSchema = new Schema(
+  {
+    _id: { type: String },
+    suites: { type: Schema.Types.Mixed },
+    addons: { type: Schema.Types.Mixed },
+    gallery: { type: Schema.Types.Mixed },
+    settings: { type: Schema.Types.Mixed },
+  },
+  { timestamps: true, minimize: false },
+);
+
+/** Photos uploaded from the admin panel, served at /api/media/<id>. */
+const mediaSchema = new Schema(
+  {
+    data: { type: Buffer, required: true },
+    type: { type: String, required: true },
+    size: { type: Number, required: true },
+    name: { type: String, trim: true },
+  },
+  { timestamps: true },
+);
+
+export type BookingDoc =InferSchemaType<typeof bookingSchema> & { _id: mongoose.Types.ObjectId };
+export type BlockDoc = InferSchemaType<typeof blockSchema> & { _id: mongoose.Types.ObjectId };
+
+// Avoid "OverwriteModelError" on hot reload
+export const Booking = (mongoose.models.Booking as Model<InferSchemaType<typeof bookingSchema>>) || mongoose.model("Booking", bookingSchema);
+export const Block = (mongoose.models.Block as Model<InferSchemaType<typeof blockSchema>>) || mongoose.model("Block", blockSchema);
+export const Admin = (mongoose.models.Admin as Model<InferSchemaType<typeof adminSchema>>) || mongoose.model("Admin", adminSchema);
+export const ContentDoc =
+  (mongoose.models.Content as Model<InferSchemaType<typeof contentSchema>>) || mongoose.model("Content", contentSchema);
+export const Media = (mongoose.models.Media as Model<InferSchemaType<typeof mediaSchema>>) || mongoose.model("Media", mediaSchema);

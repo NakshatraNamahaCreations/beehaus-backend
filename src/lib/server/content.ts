@@ -1,0 +1,202 @@
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import {
+  CATEGORIES,
+  defaultContent,
+  LOCATION_IDS,
+  slugify,
+  toContent,
+  type AddonRecord,
+  type ContentRecord,
+  type GalleryItem,
+  type Settings,
+  type SuiteRecord,
+} from "../content";
+import { db } from "./db";
+import { ContentDoc } from "./models";
+
+export const CONTENT_TAG = "content";
+type Section = keyof ContentRecord;
+
+/** The stored content merged over the defaults, straight from the database (not cached). */
+export async function loadContentRecord(): Promise<ContentRecord> {
+  const base = defaultContent();
+  await db();
+  const doc = await ContentDoc.findById("site").lean();
+  if (!doc) return base;
+  return {
+    suites: Array.isArray(doc.suites) ? doc.suites.map(dropNulls) : base.suites,
+    addons: Array.isArray(doc.addons) ? doc.addons.map(dropNulls) : base.addons,
+    gallery: Array.isArray(doc.gallery) ? doc.gallery.map(dropNulls) : base.gallery,
+    settings: doc.settings && typeof doc.settings === "object" ? { ...base.settings, ...doc.settings } : base.settings,
+  };
+}
+
+/**
+ * Website content for pages, cached until the admin saves a change (which revalidates the tag).
+ * If the database can't be reached, the site falls back to the built-in content for a few minutes.
+ */
+export async function getContent() {
+  "use cache";
+  cacheTag(CONTENT_TAG);
+  try {
+    const record = await loadContentRecord();
+    cacheLife("max");
+    return toContent(record);
+  } catch (err) {
+    console.error("[content] using built-in content:", err);
+    cacheLife("minutes");
+    return toContent(defaultContent());
+  }
+}
+
+/** Optional fields that are empty come back from MongoDB as null; treat them as not set. */
+function dropNulls<T>(item: T): T {
+  if (!item || typeof item !== "object") return item;
+  return Object.fromEntries(Object.entries(item).filter(([, v]) => v !== null && v !== undefined)) as T;
+}
+
+/** Save one section, then make the website pick it up on the next visit. */
+export async function saveSection<K extends Section>(section: K, value: ContentRecord[K]) {
+  await db();
+  // JSON round-trip leaves out empty optional fields instead of storing them as null
+  const clean = JSON.parse(JSON.stringify(value));
+  await ContentDoc.updateOne({ _id: "site" }, { $set: { [section]: clean } }, { upsert: true });
+  revalidateTag(CONTENT_TAG, { expire: 0 });
+}
+
+// ── Validation: everything coming from the admin is checked and trimmed before it is stored ──
+
+export class InvalidContent extends Error {}
+const fail = (msg: string): never => {
+  throw new InvalidContent(msg);
+};
+
+const text = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const required = (v: unknown, label: string, max = 300) => text(v, max) || fail(`${label} can't be empty.`);
+const num = (v: unknown, label: string, min = 0, max = 10_000_000) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < min || n > max) fail(`${label} must be a number between ${min} and ${max.toLocaleString("en-IN")}.`);
+  return Math.round(n);
+};
+const list = (v: unknown, label: string, maxItems = 200): unknown[] => (Array.isArray(v) ? v.slice(0, maxItems) : fail(`${label} must be a list.`));
+const strings = (v: unknown, max = 300) => (Array.isArray(v) ? v.map((x) => text(x, max)).filter(Boolean).slice(0, 50) : []);
+/** Image paths are site files (/images/…) or uploads (/api/media/…), or full https links. */
+const imagePath = (v: unknown) => {
+  const s = text(v, 500);
+  return s && (/^\/(images|api\/media)\/[\w./-]+$/.test(s) || /^https:\/\/[^\s"'<>]+$/.test(s)) ? s : "";
+};
+const url = (v: unknown, label: string) => {
+  const s = text(v, 1000);
+  if (s && !/^https?:\/\/[^\s"'<>]+$/.test(s)) fail(`${label} must start with https://`);
+  return s;
+};
+
+export function cleanSuites(v: unknown): SuiteRecord[] {
+  const seen = new Set<string>();
+  const out = list(v, "Suites", 60).map((raw, i) => {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const name = required(r.name, `Suite ${i + 1} name`, 80);
+    const slug = slugify(text(r.slug, 60) || name) || fail(`Suite "${name}" needs a web address.`);
+    if (seen.has(slug)) fail(`Two suites use the web address "${slug}".`);
+    seen.add(slug);
+    const location = LOCATION_IDS.includes(r.location as never) ? (r.location as SuiteRecord["location"]) : fail(`Choose a location for ${name}.`);
+    const image = imagePath(r.image);
+    return {
+      slug,
+      name,
+      theme: text(r.theme, 80),
+      location,
+      price: num(r.price, `${name} price`, 0),
+      gst: num(r.gst, `${name} GST`, 0, 28),
+      size: text(r.size, 40) || undefined,
+      guests: num(r.guests, `${name} guests`, 1, 30),
+      short: text(r.short, 200),
+      description: text(r.description, 2000),
+      features: strings(r.features, 80),
+      image: image || undefined,
+      gallery: Array.isArray(r.gallery) ? r.gallery.map(imagePath).filter(Boolean).slice(0, 30) : [],
+      tone: text(r.tone, 80) || "from-[#c99a5b] to-[#6b4a2b]",
+      hidden: r.hidden === true || undefined,
+    };
+  });
+  if (!out.some((s) => !s.hidden)) fail("Keep at least one suite visible on the website.");
+  return out;
+}
+
+export function cleanAddons(v: unknown): AddonRecord[] {
+  const seen = new Set<string>();
+  return list(v, "Add-ons", 40).map((raw, i) => {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const name = required(r.name, `Add-on ${i + 1} name`, 80);
+    const slug = slugify(text(r.slug, 60) || name) || fail(`Add-on "${name}" needs a short name.`);
+    if (seen.has(slug)) fail(`Two add-ons use the name "${slug}".`);
+    seen.add(slug);
+    return {
+      slug,
+      name,
+      description: text(r.description, 400),
+      price: num(r.price, `${name} price`, 0),
+      gst: num(r.gst, `${name} GST`, 0, 28),
+      image: imagePath(r.image) || undefined,
+      tone: text(r.tone, 80) || "from-[#d9b36c] to-[#5b3d1c]",
+      hidden: r.hidden === true || undefined,
+    };
+  });
+}
+
+export function cleanGallery(v: unknown): GalleryItem[] {
+  return list(v, "Gallery", 300)
+    .map((raw) => {
+      const r = (raw ?? {}) as Record<string, unknown>;
+      const image = imagePath(r.image);
+      if (!image) return null;
+      return {
+        label: text(r.label, 120) || "Photo",
+        category: CATEGORIES.includes(r.category as never) ? (r.category as GalleryItem["category"]) : "Suites",
+        image,
+        tall: r.tall === true || undefined,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+}
+
+export function cleanSettings(v: unknown): Settings {
+  const r = (v ?? {}) as Record<string, unknown>;
+  const base = defaultContent().settings;
+  const whatsapp = text(r.whatsapp, 20).replace(/\D/g, "");
+  if (whatsapp.length < 10) fail("WhatsApp number needs the country code and number, digits only (e.g. 919739880045).");
+  const email = required(r.email, "Email", 120);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Please enter a valid email address.");
+  const locIn = Array.isArray(r.locations) ? (r.locations as Record<string, unknown>[]) : [];
+  return {
+    phone: required(r.phone, "Phone", 30),
+    whatsapp,
+    email,
+    instagramHandle: text(r.instagramHandle, 60),
+    instagramUrl: url(r.instagramUrl, "Instagram link"),
+    checkIn: required(r.checkIn, "Check-in time", 40),
+    checkOut: required(r.checkOut, "Check-out time", 40),
+    arrivals: text(r.arrivals, 120),
+    // The two locations are fixed (suites point at them); only their details can change.
+    locations: base.locations.map((loc) => {
+      const l = locIn.find((x) => x?.id === loc.id) ?? {};
+      return {
+        ...loc,
+        name: text(l.name, 80) || loc.name,
+        short: text(l.short, 40) || loc.short,
+        address: text(l.address, 300) || loc.address,
+        mapsUrl: url(l.mapsUrl, `${loc.name} map link`) || loc.mapsUrl,
+        embedUrl: url(l.embedUrl, `${loc.name} map embed link`) || loc.embedUrl,
+      };
+    }),
+    policies: list(r.policies ?? [], "Policies", 20)
+      .map((p) => ({ label: text((p as Policy)?.label, 60), value: text((p as Policy)?.value, 200) }))
+      .filter((p) => p.label && p.value),
+    houseRules: strings(r.houseRules, 500),
+    cancellation: list(r.cancellation ?? [], "Cancellation policy", 20)
+      .map((p) => ({ title: text((p as Section2)?.title, 100), text: text((p as Section2)?.text, 1000) }))
+      .filter((p) => p.title && p.text),
+  };
+}
+type Policy = { label?: unknown; value?: unknown };
+type Section2 = { title?: unknown; text?: unknown };
