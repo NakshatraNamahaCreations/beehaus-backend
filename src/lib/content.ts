@@ -23,7 +23,14 @@ import {
 
 export type { Addon, GalleryCategory, Location, LocationId, Suite };
 
-export type GalleryItem = { label: string; category: GalleryCategory; image: string; tall?: boolean };
+/** A gallery photo; `video` (a YouTube link) makes it a video, with `image` as its cover. */
+export type GalleryItem = { label: string; category: GalleryCategory; image: string; tall?: boolean; video?: string };
+
+/** The 11-character id in a YouTube link (watch, youtu.be, shorts or embed), or "" if it isn't one. */
+export function youTubeId(link: string) {
+  const m = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})(?:[?&#/].*)?$/.exec(link.trim());
+  return m ? m[1] : "";
+}
 export type Policy = { label: string; value: string };
 export type PolicySection = { title: string; text: string };
 

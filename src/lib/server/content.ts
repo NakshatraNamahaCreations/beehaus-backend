@@ -7,6 +7,7 @@ import {
   type AddonRecord,
   type ContentRecord,
   type GalleryItem,
+  youTubeId,
   type Settings,
   type SuiteRecord,
 } from "../content";
@@ -140,13 +141,16 @@ export function cleanGallery(v: unknown): GalleryItem[] {
   return list(v, "Gallery", 300)
     .map((raw) => {
       const r = (raw ?? {}) as Record<string, unknown>;
-      const image = imagePath(r.image);
+      // A video is a YouTube link; without a cover photo it uses YouTube's own picture
+      const id = youTubeId(text(r.video, 300));
+      const image = imagePath(r.image) || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "");
       if (!image) return null;
       return {
-        label: text(r.label, 120) || "Photo",
+        label: text(r.label, 120) || (id ? "Video" : "Photo"),
         category: CATEGORIES.includes(r.category as never) ? (r.category as GalleryItem["category"]) : "Suites",
         image,
         tall: r.tall === true || undefined,
+        video: id ? `https://www.youtube.com/watch?v=${id}` : undefined,
       };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);

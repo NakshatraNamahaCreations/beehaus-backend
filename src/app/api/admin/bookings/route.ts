@@ -47,5 +47,6 @@ export const POST = handle(async (req: Request) => {
   await db();
   const result = await createBooking(body, "admin");
   if ("error" in result) return bad(result.error as string, "conflict" in result ? 409 : 400);
-  return Response.json({ ref: result.booking.ref }, { status: 201 });
+  const b = result.booking;
+  return Response.json({ ref: b.ref, booking: { ...b.toObject(), id: String(b._id), _id: undefined } }, { status: 201 });
 });

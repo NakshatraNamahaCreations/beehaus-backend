@@ -4,6 +4,9 @@ export const BOOKING_STATUSES = ["pending", "confirmed", "checked_in", "checked_
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 /** Statuses that occupy the suite's nights. Cancelled and checked-out stays free them. */
 export const HOLDING: BookingStatus[] = ["pending", "confirmed", "checked_in"];
+/** Where a booking came from. "admin" is kept for bookings added before sources were tracked. */
+export const BOOKING_SOURCES = ["website", "phone", "whatsapp", "instagram", "facebook", "google", "walk-in", "referral", "other", "admin"] as const;
+export const PAYMENT_MODES = ["", "cash", "upi", "card", "bank-transfer", "other"] as const;
 
 const bookingSchema = new Schema(
   {
@@ -19,14 +22,28 @@ const bookingSchema = new Schema(
     addons: { type: [String], default: [] },
     notes: { type: String, trim: true },
     adminNotes: { type: String, trim: true },
+    occasion: { type: String, trim: true },
+    // Price settings the admin can change; empty means the suite's usual price and GST
+    rate: Number, // every night at this price
+    taxRate: Number, // GST %
+    discount: { type: Number, default: 0 },
+    convenienceFee: { type: Number, default: 0 },
     amount: {
       stay: Number,
+      discount: Number,
       stayGst: Number,
       addons: Number,
+      convenienceFee: Number,
       total: Number,
     },
+    amountPaid: { type: Number, default: 0 },
+    paymentMode: { type: String, enum: PAYMENT_MODES, default: "" },
     status: { type: String, enum: BOOKING_STATUSES, default: "pending", index: true },
-    source: { type: String, enum: ["website", "admin"], default: "website" },
+    source: { type: String, enum: BOOKING_SOURCES, default: "website" },
+    confirmedAt: Date,
+    checkedInAt: Date,
+    checkedOutAt: Date,
+    cancelledAt: Date,
   },
   { timestamps: true },
 );
@@ -40,6 +57,17 @@ const blockSchema = new Schema(
   },
   { timestamps: true },
 );
+
+/** A night with a different price from the suite's usual one (set from Calendar → Prices). */
+const priceSchema = new Schema(
+  {
+    suite: { type: String, required: true },
+    date: { type: String, required: true }, // the night, YYYY-MM-DD
+    price: { type: Number, required: true },
+  },
+  { timestamps: true },
+);
+priceSchema.index({ suite: 1, date: 1 }, { unique: true });
 
 const adminSchema = new Schema(
   {
@@ -79,6 +107,8 @@ export type BlockDoc = InferSchemaType<typeof blockSchema> & { _id: mongoose.Typ
 // Avoid "OverwriteModelError" on hot reload
 export const Booking = (mongoose.models.Booking as Model<InferSchemaType<typeof bookingSchema>>) || mongoose.model("Booking", bookingSchema);
 export const Block = (mongoose.models.Block as Model<InferSchemaType<typeof blockSchema>>) || mongoose.model("Block", blockSchema);
+export const PriceNight =
+  (mongoose.models.PriceNight as Model<InferSchemaType<typeof priceSchema>>) || mongoose.model("PriceNight", priceSchema);
 export const Admin = (mongoose.models.Admin as Model<InferSchemaType<typeof adminSchema>>) || mongoose.model("Admin", adminSchema);
 export const ContentDoc =
   (mongoose.models.Content as Model<InferSchemaType<typeof contentSchema>>) || mongoose.model("Content", contentSchema);
