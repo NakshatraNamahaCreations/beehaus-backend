@@ -1,8 +1,10 @@
 import { eachNight } from "../dates";
 import { Block, Booking, HOLDING } from "./models";
+import { settleExpiredHolds } from "./payments";
 
 /** Nights that are taken (by a booking or a block) for a suite within [from, to). */
 export async function takenNights(suite: string, from: string, to: string, ignoreBookingId?: string) {
+  await settleExpiredHolds();
   const [bookings, blocks] = await Promise.all([
     Booking.find({
       suite,

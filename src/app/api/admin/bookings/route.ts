@@ -4,6 +4,7 @@ import { createBooking } from "@/lib/server/bookings";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
 import { BOOKING_STATUSES, Booking } from "@/lib/server/models";
+import { settleExpiredHolds } from "@/lib/server/payments";
 import { todayIST } from "@/lib/dates";
 
 /** GET /api/admin/bookings?status=&suite=&q=&when=upcoming|past|all → bookings + counts */
@@ -26,6 +27,7 @@ export const GET = handle(async (req: NextRequest) => {
   }
 
   await db();
+  await settleExpiredHolds();
   const [bookings, counts, arrivals, departures] = await Promise.all([
     Booking.find(filter).sort(when === "past" ? { checkIn: -1 } : { checkIn: 1 }).limit(500).lean(),
     Booking.aggregate([{ $match: { checkOut: { $gte: today } } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),

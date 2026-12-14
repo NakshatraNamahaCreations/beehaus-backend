@@ -6,7 +6,8 @@ export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export const HOLDING: BookingStatus[] = ["pending", "confirmed", "checked_in"];
 /** Where a booking came from. "admin" is kept for bookings added before sources were tracked. */
 export const BOOKING_SOURCES = ["website", "phone", "whatsapp", "instagram", "facebook", "google", "walk-in", "referral", "other", "admin"] as const;
-export const PAYMENT_MODES = ["", "cash", "upi", "card", "bank-transfer", "other"] as const;
+export const PAYMENT_MODES = ["", "cash", "upi", "card", "bank-transfer", "online", "other"] as const;
+export const PAYMENT_STATES = ["created", "paid", "expired"] as const;
 
 const bookingSchema = new Schema(
   {
@@ -38,6 +39,16 @@ const bookingSchema = new Schema(
     },
     amountPaid: { type: Number, default: 0 },
     paymentMode: { type: String, enum: PAYMENT_MODES, default: "" },
+    // Online payment for website bookings (Razorpay); the nights are held until holdUntil
+    payment: {
+      provider: String,
+      orderId: { type: String, index: true },
+      paymentId: String,
+      method: String, // upi, card, netbanking, wallet…
+      status: { type: String, enum: PAYMENT_STATES },
+      holdUntil: Date,
+      paidAt: Date,
+    },
     status: { type: String, enum: BOOKING_STATUSES, default: "pending", index: true },
     source: { type: String, enum: BOOKING_SOURCES, default: "website" },
     confirmedAt: Date,
