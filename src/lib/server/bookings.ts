@@ -213,6 +213,12 @@ export async function updateBooking(booking: BookingRecord, input: BookingInput 
   if (has("notes")) booking.notes = str(input.notes, 1000) || undefined;
   if (has("adminNotes")) booking.adminNotes = str(input.adminNotes, 1000) || undefined;
 
+  // Add-ons: kept unless the admin sends a new list, or the stay moves to a place that doesn't offer them
+  const before = (booking.addons ?? []).join(",");
+  const wanted = has("addons") && Array.isArray(input.addons) ? input.addons.filter((a): a is string => typeof a === "string") : (booking.addons ?? []);
+  const addons = [...new Set(wanted)].filter((s) => content.addons.some((x) => x.slug === s && addonOffered(x, suite.location)));
+  const addonsChanged = addons.join(",") !== before;
+
   const p = priceFields(input);
   if ("error" in p) return { error: p.error } as const;
   if (p.source) booking.source = p.source;
@@ -240,7 +246,7 @@ export async function updateBooking(booking: BookingRecord, input: BookingInput 
 
   // The bill is worked out again whenever the stay or the prices change
   const priceChanged =
-    moved || guests !== booking.guests || ["rate", "taxRate", "discount", "convenienceFee"].some((k) => has(k as keyof BookingInput));
+    moved || addonsChanged || guests !== booking.guests || ["rate", "taxRate", "discount", "convenienceFee"].some((k) => has(k as keyof BookingInput));
   if (priceChanged || !booking.amount?.total) {
     const nightly = await nightlyPrices(suite, checkIn, checkOut, booking.rate);
     // A booking keeps the extra-guest fee it was made with, unless its suite or guests change
@@ -251,11 +257,11 @@ export async function updateBooking(booking: BookingRecord, input: BookingInput 
       taxRate: booking.taxRate ?? suite.gst,
       discount: booking.discount ?? 0,
       convenienceFee: booking.convenienceFee ?? 0,
-      addons: booking.amount?.addons ?? 0,
+      addons: addonsChanged ? quote(suite, nights, addons, content.addons).addons : (booking.amount?.addons ?? 0),
       extraGuests: extraPerNight * nights,
     });
   }
-  Object.assign(booking, { suite: slug, checkIn, checkOut, nights, guests });
+  Object.assign(booking, { suite: slug, checkIn, checkOut, nights, guests, addons });
 
   if (next !== from) {
     booking.status = next;
