@@ -81,7 +81,7 @@ async function compose(b: BookingRecord) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${bill}</table>
   ${location ? `<p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:${C.muted}">${esc(location.address)}<br><a href="${esc(location.mapsUrl)}" style="color:${C.gold}">Get directions</a></p>` : ""}
   ${b.notes ? `<p style="margin:16px 0 0;font-size:13px;color:${C.muted}">Your requests: ${esc(b.notes)}</p>` : ""}
-  ${cancel ? `<p style="margin:16px 0 0;font-size:13px;color:${C.muted}">Cancellation: ${esc(cancel)} · <a href="${SITE}/cancellation" style="color:${C.gold}">policy</a></p>` : ""}
+  ${cancel ? `<p style="margin:16px 0 0;font-size:13px;color:${C.muted}">Cancellation: ${esc(cancel)} · <a href="${SITE}/cancellation-policy" style="color:${C.gold}">policy</a></p>` : ""}
 </td></tr>
 <tr><td style="padding:22px 8px;text-align:center;font-size:13px;line-height:1.7;color:${C.muted}">
   Questions? Call <a href="tel:${esc(site.phone.replace(/\s/g, ""))}" style="color:${C.gold}">${esc(site.phone)}</a> or <a href="https://wa.me/${esc(site.whatsapp)}" style="color:${C.gold}">WhatsApp us</a>.<br>
