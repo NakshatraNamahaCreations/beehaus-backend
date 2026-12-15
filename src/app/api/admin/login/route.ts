@@ -26,6 +26,7 @@ export const POST = handle(async (req: Request) => {
     return bad("Incorrect email or password.", 401);
   }
   attempts.delete(ip);
+  await Admin.updateOne({ _id: admin._id }, { $set: { previousLoginAt: admin.lastLoginAt, lastLoginAt: new Date() } });
   await setAdminCookie(await signAdmin({ id: String(admin._id), email: admin.email, name: admin.name ?? "Admin" }));
   return Response.json({ ok: true, name: admin.name });
 });

@@ -91,6 +91,8 @@ const adminSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, trim: true, default: "Admin" },
     passwordHash: { type: String, required: true },
+    lastLoginAt: Date, // this sign-in
+    previousLoginAt: Date, // the one before, shown as "last signed in"
   },
   { timestamps: true },
 );
