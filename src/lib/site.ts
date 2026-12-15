@@ -85,7 +85,9 @@ export type Suite = {
   price: number;
   gst: number;
   size?: string;
-  guests: number;
+  guests: number; // most guests the suite takes
+  includedGuests?: number; // guests covered by the price (if fewer than `guests`)
+  extraGuestFee?: number; // per extra guest, per night, before GST
   short: string;
   description: string;
   features: string[];
@@ -103,7 +105,9 @@ export const suites: Suite[] = [
     price: 10600,
     gst: 18,
     size: "900 sq ft",
-    guests: 2,
+    guests: 3,
+    includedGuests: 2,
+    extraGuestFee: 1999,
     short: "Rattan, linen and warm earth tones around a sunken jacuzzi.",
     description:
       "Inspired by the jungle hideaways of Tulum, this suite layers rattan, raw linen and warm earth tones around a private sunken jacuzzi. Slow mornings, soft light and nowhere else to be.",
@@ -120,7 +124,9 @@ export const suites: Suite[] = [
     price: 10600,
     gst: 18,
     size: "900 sq ft",
-    guests: 2,
+    guests: 3,
+    includedGuests: 2,
+    extraGuestFee: 1999,
     short: "Whitewashed calm, sculpted ceilings and a sunken jacuzzi.",
     description:
       "Whitewashed walls, sculpted ceilings and coastal blues bring the Mediterranean coast to Bangalore. Sink into the private jacuzzi and let the evening stretch out.",
@@ -137,7 +143,9 @@ export const suites: Suite[] = [
     price: 10600,
     gst: 18,
     size: "900 sq ft",
-    guests: 2,
+    guests: 3,
+    includedGuests: 2,
+    extraGuestFee: 1999,
     short: "Blush tones, gold pearl wall art and a circular jacuzzi.",
     description:
       "Soft blush tones and gold pearl wall art frame a circular sunken jacuzzi. Sakura is a quiet, blooming space made for anniversaries and long conversations.",
@@ -154,7 +162,9 @@ export const suites: Suite[] = [
     price: 10600,
     gst: 18,
     size: "900 sq ft",
-    guests: 2,
+    guests: 3,
+    includedGuests: 2,
+    extraGuestFee: 1999,
     short: "Greece-inspired suite with a private indoor plunge pool.",
     description:
       "Our grandest suite. Greece-inspired arches and Aegean blues open onto a private indoor plunge pool, so you can swim under soft light without leaving the room.",
@@ -305,3 +315,9 @@ export const gallery: {
 ];
 
 export const formatINR = (n: number) => "₹" + n.toLocaleString("en-IN");
+
+/** Guests covered by a suite's nightly price. */
+export const includedGuests = (s: Pick<Suite, "guests" | "includedGuests">) => Math.min(s.guests, s.includedGuests || s.guests);
+/** Extra charge per night (before GST) for guests beyond those the price covers. */
+export const extraGuestCharge = (s: Pick<Suite, "guests" | "includedGuests" | "extraGuestFee">, guests: number) =>
+  Math.max(0, Math.min(guests, s.guests) - includedGuests(s)) * (s.extraGuestFee ?? 0);

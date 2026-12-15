@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { addDays, isISODate, nightsBetween, todayIST } from "../dates";
 import { bill, quote } from "../pricing";
+import { extraGuestCharge } from "../site";
 import { isFree } from "./availability";
 import { loadContentRecord } from "./content";
 import { BOOKING_SOURCES, BOOKING_STATUSES, Booking, HOLDING, PAYMENT_MODES, type BookingStatus } from "./models";
@@ -131,7 +132,9 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
   const nightly = await nightlyPrices(suite, checkIn, checkOut, p?.rate);
   const extras = quote(suite, nights, addons, allAddons).addons;
   const taxRate = p?.taxRate ?? suite.gst;
-  const amountDue = bill({ nightly, taxRate, discount: p?.discount, convenienceFee: p?.convenienceFee, addons: extras });
+  // Guests beyond those the price covers (e.g. a 3rd guest in a suite for 2) pay extra each night
+  const extraPerNight = extraGuestCharge(suite, guests);
+  const amountDue = bill({ nightly, taxRate, discount: p?.discount, convenienceFee: p?.convenienceFee, addons: extras, extraGuests: extraPerNight * nights });
   const stamp = STAMP[status];
 
   // Retry on the very unlikely event of a duplicate reference
@@ -155,6 +158,7 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
         taxRate: p?.taxRate,
         discount: p?.discount ?? 0,
         convenienceFee: p?.convenienceFee ?? 0,
+        extraGuestFee: extraPerNight || undefined,
         amount: amountDue,
         amountPaid: p?.amountPaid ?? 0,
         paymentMode: p?.paymentMode ?? "",
@@ -235,15 +239,20 @@ export async function updateBooking(booking: BookingRecord, input: BookingInput 
   }
 
   // The bill is worked out again whenever the stay or the prices change
-  const priceChanged = moved || ["rate", "taxRate", "discount", "convenienceFee"].some((k) => has(k as keyof BookingInput));
+  const priceChanged =
+    moved || guests !== booking.guests || ["rate", "taxRate", "discount", "convenienceFee"].some((k) => has(k as keyof BookingInput));
   if (priceChanged || !booking.amount?.total) {
     const nightly = await nightlyPrices(suite, checkIn, checkOut, booking.rate);
+    // A booking keeps the extra-guest fee it was made with, unless its suite or guests change
+    const extraPerNight = moved || guests !== booking.guests ? extraGuestCharge(suite, guests) : (booking.extraGuestFee ?? 0);
+    booking.extraGuestFee = extraPerNight || undefined;
     booking.amount = bill({
       nightly,
       taxRate: booking.taxRate ?? suite.gst,
       discount: booking.discount ?? 0,
       convenienceFee: booking.convenienceFee ?? 0,
       addons: booking.amount?.addons ?? 0,
+      extraGuests: extraPerNight * nights,
     });
   }
   Object.assign(booking, { suite: slug, checkIn, checkOut, nights, guests });

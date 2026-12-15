@@ -1,8 +1,8 @@
-import type { Addon, Suite } from "./site";
+import { extraGuestCharge, type Addon, type Suite } from "./site";
 
-/** Price for a stay: nightly rate × nights + GST, plus celebration add-ons (incl. their GST). */
-export function quote(suite: Suite, nights: number, addonSlugs: string[] = [], addonList: Addon[] = []) {
-  const stay = suite.price * nights;
+/** Price for a stay: (nightly rate + any extra-guest charge) × nights + GST, plus celebration add-ons (incl. their GST). */
+export function quote(suite: Suite, nights: number, addonSlugs: string[] = [], addonList: Addon[] = [], guests = 0) {
+  const stay = suite.price * nights + extraGuestCharge(suite, guests) * nights;
   const stayGst = Math.round((stay * suite.gst) / 100);
   const extras = addonSlugs.reduce((sum, slug) => {
     const a = addonList.find((x) => x.slug === slug);
@@ -17,13 +17,15 @@ export type BillInput = {
   discount?: number;
   convenienceFee?: number;
   addons?: number; // add-ons incl. GST (older bookings only)
+  extraGuests?: number; // extra-guest charge for the whole stay, before GST
 };
 
 /** The bill for a stay: nights − discount, GST on what's left, then fees. Same sum on the website, API and admin. */
-export function bill({ nightly, taxRate, discount = 0, convenienceFee = 0, addons = 0 }: BillInput) {
+export function bill({ nightly, taxRate, discount = 0, convenienceFee = 0, addons = 0, extraGuests = 0 }: BillInput) {
   const stay = nightly.reduce((a, b) => a + b, 0);
-  const off = Math.min(Math.max(0, discount), stay);
-  const stayGst = Math.round(((stay - off) * taxRate) / 100);
+  const extra = Math.max(0, extraGuests);
+  const off = Math.min(Math.max(0, discount), stay + extra);
+  const stayGst = Math.round(((stay + extra - off) * taxRate) / 100);
   const fee = Math.max(0, convenienceFee);
-  return { stay, discount: off, stayGst, addons, convenienceFee: fee, total: stay - off + stayGst + addons + fee };
+  return { stay, extraGuests: extra, discount: off, stayGst, addons, convenienceFee: fee, total: stay + extra - off + stayGst + addons + fee };
 }

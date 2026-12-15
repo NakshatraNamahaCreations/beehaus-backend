@@ -29,8 +29,11 @@ const bookingSchema = new Schema(
     taxRate: Number, // GST %
     discount: { type: Number, default: 0 },
     convenienceFee: { type: Number, default: 0 },
+    // Extra-guest charge per night (before GST) when more guests stay than the price covers
+    extraGuestFee: Number,
     amount: {
       stay: Number,
+      extraGuests: Number,
       discount: Number,
       stayGst: Number,
       addons: Number,
