@@ -56,17 +56,16 @@ export const locations: Location[] = [
     id: "6th-stage",
     name: "Banashankari 6th Stage",
     short: "6th Stage",
-    // TODO: confirm the street address and map pin for this location
-    address: "Banashankari 6th Stage, Bangalore 560061",
-    mapsUrl: "https://www.google.com/maps?q=Banashankari+6th+Stage,+Bangalore+560061&hl=en",
-    embedUrl: "https://www.google.com/maps?q=Banashankari+6th+Stage,+Bangalore+560061&hl=en&output=embed",
+    address: "1613, 2nd Block, Banashankari 6th Stage, Bangalore 560061, Karnataka",
+    mapsUrl: "https://www.google.com/maps?q=12.88972,77.512352&z=17&hl=en",
+    embedUrl: "https://www.google.com/maps?q=12.88972,77.512352&z=17&hl=en&output=embed",
   },
   {
     id: "5th-stage",
     name: "Banashankari 5th Stage",
     short: "5th Stage",
     // TODO: confirm the street address for this pin
-    address: "Banashankari 5th Stage, Bangalore",
+    address: "Banashankari 5th Stage, Bangalore, Karnataka",
     mapsUrl:
       "https://www.google.com/maps?q=12.900843620300293,77.53178405761719&z=17&hl=en",
     embedUrl:
@@ -91,6 +90,7 @@ export type Suite = {
   short: string;
   description: string;
   features: string[];
+  amenities?: string[]; // the full "In the suite" list on the suite's page
   image?: string;
   gallery?: string[];
   tone: string; // placeholder gradient tone
@@ -108,10 +108,11 @@ export const suites: Suite[] = [
     guests: 3,
     includedGuests: 2,
     extraGuestFee: 1999,
-    short: "Rattan, linen and warm earth tones around a sunken jacuzzi.",
+    short: "Rattan, linen and warm earth tones wrapped around a sunken private jacuzzi — a slow, sun-drenched escape without leaving the city.",
     description:
-      "Inspired by the jungle hideaways of Tulum, this suite layers rattan, raw linen and warm earth tones around a private sunken jacuzzi. Slow mornings, soft light and nowhere else to be.",
-    features: ["Private sunken jacuzzi", "Smart TV", "Walk-in wardrobe", "900 sq ft"],
+      "Inspired by the jungle hideaways of the Mexican coast, Tulum is all texture and warmth. Sculptural lighting throws soft shadows across woven surfaces, a plush lounge invites long conversations, and the sunken jacuzzi sits at the heart of it all — waiting for the two of you. Romantic Jacuzzi Room – A Perfect Getaway for Two Enjoy the perfect city staycation in our romantic jacuzzi room, designed for couples and special occasions. Relax in a private jacuzzi, watch beautiful sunsets from your private balcony, or unwind with Netflix. Craving your favourite food? Simply order from Swiggy or Zomato and enjoy a cozy evening together. Whether it's an anniversary, birthday, surprise date, or a spontaneous romantic escape, enjoy privacy, comfort, and quality time together. Your perfect space to relax, reconnect, and create beautiful memories.",
+    features: ["Sunken private jacuzzi", "Smart TV", "Walk-in wardrobe"],
+    amenities: ["Private temperature-controlled jacuzzi", "Private balcony", "Netflix-ready smart TV", "Walk-in wardrobe", "Sculptural ambient lighting", "Complimentary Wi-Fi", "Mini fridge & cutlery", "Air conditioning", "Daily Housekeeping"],
     image: "/images/tulum-pebble-spa.png",
     gallery: ["/images/tulum-jacuzzi-1.jpg", "/images/tulum-lounge-1.jpg", "/images/tulum-bedroom-1.jpg", "/images/tulum-jacuzzi-2.jpg", "/images/tulum-lounge-2.jpg", "/images/tulum-bedroom-2.jpg"],
     tone: "from-[#c99a5b] to-[#6b4a2b]",
@@ -127,10 +128,11 @@ export const suites: Suite[] = [
     guests: 3,
     includedGuests: 2,
     extraGuestFee: 1999,
-    short: "Whitewashed calm, sculpted ceilings and a sunken jacuzzi.",
+    short: "Beige interiors and coastal calm, centred on a sunken jacuzzi for two. Breezy, bright and quietly indulgent.",
     description:
-      "Whitewashed walls, sculpted ceilings and coastal blues bring the Mediterranean coast to Bangalore. Sink into the private jacuzzi and let the evening stretch out.",
-    features: ["Private sunken jacuzzi", "Sculpted ceilings", "Smart TV", "900 sq ft"],
+      "Riviera borrows the easy light of an escape. Organic, sculpted ceilings curve overhead, Beige walls keep everything airy, and gold pebble accents glint around a private sunken jacuzzi. A relaxed lounge completes the feeling of a long summer afternoon. Romantic Jacuzzi Room – A Perfect Getaway for Two Enjoy the perfect city staycation in our romantic jacuzzi room, designed for couples and special occasions. Relax in a private jacuzzi, watch beautiful sunsets from your private balcony, or unwind with Netflix. Craving your favourite food? Simply order from Swiggy or Zomato and enjoy a cozy evening together. Whether it's an anniversary, birthday, surprise date, or a spontaneous romantic escape, enjoy privacy, comfort, and quality time together. Your perfect space to relax, reconnect, and create beautiful memories.",
+    features: ["Sunken private jacuzzi", "Sculpted ceilings"],
+    amenities: ["Private temperature-controlled jacuzzi", "Private balcony", "Netflix-ready smart TV", "Walk-in wardrobe", "Sculptural ambient lighting", "Complimentary Wi-Fi", "Mini fridge & cutlery", "Air conditioning", "Daily Housekeeping"],
     image: "/images/riviera-glow-bedroom.png",
     gallery: ["/images/riviera-lounge-1.jpg", "/images/riviera-bedroom-1.jpg", "/images/riviera-lounge-2.jpg", "/images/riviera-bedroom-2.jpg"],
     tone: "from-[#9fb7c4] to-[#3f5b6b]",
@@ -146,10 +148,11 @@ export const suites: Suite[] = [
     guests: 3,
     includedGuests: 2,
     extraGuestFee: 1999,
-    short: "Blush tones, gold pearl wall art and a circular jacuzzi.",
+    short: "Soft blush hues, gold pearl wall art and a circular sunken jacuzzi — a suite that feels like cherry blossom season.",
     description:
-      "Soft blush tones and gold pearl wall art frame a circular sunken jacuzzi. Sakura is a quiet, blooming space made for anniversaries and long conversations.",
-    features: ["Circular sunken jacuzzi", "Gold pearl wall art", "Smart TV", "900 sq ft"],
+      "Sakura is tender and playful. Glowing niches are carved into an organic ceiling, gold pearls scatter across blush walls, and a circular sunken jacuzzi anchors the room. A blush wardrobe with a wavy mirror and a striped lounge add a little whimsy. Romantic Jacuzzi Room – A Perfect Getaway for Two Enjoy the perfect city staycation in our romantic jacuzzi room, designed for couples and special occasions. Relax in a private jacuzzi, watch beautiful sunsets from your private balcony, or unwind with Netflix. Craving your favourite food? Simply order from Swiggy or Zomato and enjoy a cozy evening together. Whether it's an anniversary, birthday, surprise date, or a spontaneous romantic escape, enjoy privacy, comfort, and quality time together. Your perfect space to relax, reconnect, and create beautiful memories.",
+    features: ["Circular sunken jacuzzi", "Gold pearl wall art", "Blush-pink theme"],
+    amenities: ["Private temperature-controlled jacuzzi", "Private balcony", "Netflix-ready smart TV", "Walk-in wardrobe", "Sculptural ambient lighting", "Complimentary Wi-Fi", "Mini fridge & cutlery", "Air conditioning"],
     image: "/images/sakura-card.jpg",
     gallery: ["/images/sakura-jacuzzi-1.jpg", "/images/sakura-lounge-1.jpg", "/images/sakura-wardrobe-1.jpg", "/images/sakura-jacuzzi-2.jpg", "/images/sakura-wardrobe-2.jpg", "/images/sakura.jpg"],
     tone: "from-[#e6b8b0] to-[#8a4f55]",
@@ -164,11 +167,12 @@ export const suites: Suite[] = [
     size: "900 sq ft",
     guests: 3,
     includedGuests: 2,
-    extraGuestFee: 1999,
-    short: "Greece-inspired suite with a private indoor plunge pool.",
+    extraGuestFee: 2000,
+    short: "Our most dramatic space: Experience the charm of Santorini, Greece, with beautiful whitewashed walls, Mediterranean-inspired aesthetics, and your own private plunge pool.",
     description:
-      "Our grandest suite. Greece-inspired arches and Aegean blues open onto a private indoor plunge pool, so you can swim under soft light without leaving the room.",
-    features: ["Private indoor plunge pool", "Greece inspired", "Smart TV", "900 sq ft"],
+      "Santorini is our grandest suite. Glowing walls pour light onto a private indoor plunge pool, a white lion sculpture keeps watch, and gold accents frame the wardrobe alcove. Striped platform beds make it easy to linger long after the swim. Santorini Plunge Pool Room – A Perfect Getaway for Two Experience a Santorini-inspired escape in the city with our private plunge pool room, designed for couples and special occasions. Take a refreshing dip in your private plunge pool, enjoy beautiful sunsets from your private balcony, or unwind with Netflix. Craving your favourite food? Simply order from Swiggy or Zomato and enjoy a cozy evening together. Whether it's an anniversary, birthday, surprise date, or a spontaneous romantic getaway, enjoy privacy, comfort, and quality time in a beautiful Greece-inspired setting. Your perfect space to relax, reconnect, and create unforgettable memories.",
+    features: ["Private indoor plunge pool", "Greece Inspired"],
+    amenities: ["Private plunge pool", "Private balcony", "Netflix-ready smart TV", "Walk-in wardrobe", "Sculptural ambient lighting", "Complimentary Wi-Fi", "Mini fridge & cutlery", "Air conditioning", "Daily Housekeeping"],
     image: "/images/santorini-citrus-spa.png",
     gallery: ["/images/santorini-pool-1.jpg", "/images/santorini-pool-2.jpg", "/images/santorini-bedroom-1.jpg", "/images/santorini-lounge-2.jpg", "/images/santorini-wardrobe-1.jpg"],
     tone: "from-[#7fa6c9] to-[#24415f]",
@@ -176,16 +180,17 @@ export const suites: Suite[] = [
   {
     slug: "1-bedroom-flat",
     name: "1 Bedroom Flat",
-    theme: "Cosy Stay",
+    theme: "Luxury and Spacious",
     location: "5th-stage",
     price: 3000,
     gst: 5,
     size: "900 sq ft",
     guests: 2,
-    short: "A calm one-bedroom home with a functional kitchen.",
+    short: "A comfortable one-bedroom flat for two — your own private space at Banashankari 5th Stage.",
     description:
-      "A calm, fully furnished one-bedroom home with a functional kitchen. Good for couples who want the comfort of home on a longer stay.",
-    features: ["1 bedroom", "Up to 2 guests", "Functional kitchen", "900 sq ft"],
+      "A home of your own in South Bangalore: air-conditioned rooms, a functional kitchen, Wi-Fi and a smart TV, with a lift, power backup, parking and daily housekeeping — everything you need for a relaxed, easy stay.",
+    features: ["1 bedroom", "Up to 2 guests", "Functional kitchen"],
+    amenities: ["Air conditioning", "Wi-Fi", "Smart TV", "Functional kitchen", "Lift & power backup", "Daily housekeeping", "Covered Parking"],
     image: "/images/flat-1bhk-card.jpg",
     gallery: ["/images/flat-1bhk-2.jpg", "/images/flat-1bhk-3.jpg"],
     tone: "from-[#d8c3a0] to-[#7a6346]",
@@ -193,16 +198,17 @@ export const suites: Suite[] = [
   {
     slug: "2-bedroom-flat",
     name: "2 Bedroom Flat",
-    theme: "Family Stay",
+    theme: "Luxury and Spacious",
     location: "5th-stage",
     price: 5000,
     gst: 5,
-    size: "1000 sq ft",
+    size: "1000 Sqft",
     guests: 4,
-    short: "Two bedrooms and a kitchen, made for small families.",
+    short: "Two bedrooms for families and friends travelling together — your own flat at Banashankari 5th Stage.",
     description:
-      "Two bedrooms, a functional kitchen and room to spread out. A family-friendly base for visits, weekends and celebrations together.",
-    features: ["2 bedrooms", "Up to 4 guests", "Functional kitchen", "Family friendly", "1000 sq ft"],
+      "A home of your own in South Bangalore: air-conditioned rooms, a functional kitchen, Wi-Fi and a smart TV, with a lift, power backup, parking and daily housekeeping — everything you need for a relaxed, easy stay.",
+    features: ["2 bedrooms", "Up to 4 guests", "Functional kitchen", "Family Friendly"],
+    amenities: ["Air conditioning", "Wi-Fi", "Smart TV", "Functional kitchen", "Lift & power backup", "Daily housekeeping", "Covered Parking"],
     image: "/images/flat-2bhk-card.jpg",
     gallery: ["/images/flat-2bhk-2.jpg", "/images/flat-2bhk-3.jpg"],
     tone: "from-[#cdb48c] to-[#5e4a33]",
@@ -210,15 +216,16 @@ export const suites: Suite[] = [
   {
     slug: "4-bedroom-flat",
     name: "4 Bedroom Flat",
-    theme: "Group Stay",
+    theme: "",
     location: "5th-stage",
     price: 7000,
     gst: 5,
     guests: 8,
-    short: "Four bedrooms for groups and larger families.",
+    short: "Our largest stay — four bedrooms for big families and groups of up to eight at Banashankari 5th Stage.",
     description:
-      "Four bedrooms and a functional kitchen for groups and larger families. Everyone under one roof, with space to gather.",
+      "A home of your own in South Bangalore: air-conditioned rooms, a functional kitchen, Wi-Fi and a smart TV, with a lift, power backup and daily housekeeping — everything you need for a relaxed, easy stay.",
     features: ["4 bedrooms", "Up to 8 guests", "Functional kitchen"],
+    amenities: ["Air conditioning", "Wi-Fi", "Smart TV", "Functional kitchen", "Lift & power backup", "Daily housekeeping"],
     image: "/images/flat-4bhk-bedroom.jpg",
     gallery: [],
     tone: "from-[#bfa27a] to-[#4d3b28]",

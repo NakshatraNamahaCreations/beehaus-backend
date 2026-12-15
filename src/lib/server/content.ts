@@ -118,6 +118,7 @@ export function cleanSuites(v: unknown): SuiteRecord[] {
       short: text(r.short, 200),
       description: text(r.description, 2000),
       features: strings(r.features, 80),
+      amenities: strings(r.amenities, 80).length ? strings(r.amenities, 80) : undefined,
       image: image || undefined,
       gallery: Array.isArray(r.gallery) ? r.gallery.map(imagePath).filter(Boolean).slice(0, 30) : [],
       tone: text(r.tone, 80) || "from-[#c99a5b] to-[#6b4a2b]",
