@@ -145,6 +145,11 @@ export function cleanAddons(v: unknown): AddonRecord[] {
       gst: num(r.gst, `${name} GST`, 0, 28),
       image: imagePath(r.image) || undefined,
       tone: text(r.tone, 80) || "from-[#d9b36c] to-[#5b3d1c]",
+      occasion: text(r.occasion, 40) || undefined,
+      // Where it's offered; none ticked = the old default (JP Nagar and 6th Stage)
+      locations: Array.isArray(r.locations) && r.locations.some((l) => LOCATION_IDS.includes(l as never))
+        ? [...new Set(r.locations.filter((l): l is SuiteRecord["location"] => LOCATION_IDS.includes(l as never)))]
+        : undefined,
       hidden: r.hidden === true || undefined,
     };
   });

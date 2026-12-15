@@ -242,44 +242,61 @@ export type Addon = {
   gst: number;
   image?: string;
   tone: string;
+  occasion?: string; // filled in as the booking's occasion when the guest picks this add-on
+  locations?: LocationId[]; // where it is offered (none set: JP Nagar and 6th Stage, as before)
 };
+
+/** Occasions a guest can choose when booking a suite where add-ons are offered. */
+export const OCCASIONS = ["Romantic Getaway", "Anniversary", "Honeymoon", "Birthday Celebration", "Just Because", "Other"];
+
+/** Is this add-on offered at this location? */
+export const addonOffered = (a: Pick<Addon, "locations">, location: LocationId) =>
+  a.locations?.length ? a.locations.includes(location) : location === "jp-nagar" || location === "6th-stage";
 
 export const addons: Addon[] = [
   {
     slug: "birthday",
     name: "Birthday Decor",
-    description: "Balloons, candles and a celebration set-up waiting when you walk in.",
+    description: "Balloons, banners and a little sparkle waiting in your suite — the surprise starts the moment the door opens.",
     price: 3000,
     gst: 5,
     image: "/images/addon-birthday.jpg",
     tone: "from-[#f0c36b] to-[#a3641f]",
+    occasion: "Birthday Celebration",
+    locations: ["6th-stage"],
   },
   {
     slug: "anniversary",
     name: "Anniversary Decor",
-    description: "Roses, candlelight and soft details to mark another year together.",
+    description: "Rose petals, soft lights and a setup styled around the two of you — another year together, celebrated properly.",
     price: 3000,
     gst: 5,
     image: "/images/tulum-jacuzzi-1.jpg",
     tone: "from-[#e8a7a0] to-[#7f3c3c]",
+    occasion: "Anniversary",
+    locations: ["6th-stage"],
   },
   {
     slug: "honeymoon",
     name: "Honeymoon Decor",
-    description: "Petals, fairy lights and a romantic setting for your first nights.",
+    description: "A romantic room makeover for newlyweds, from the bed to the jacuzzi, ready before you check in.",
     price: 3000,
     gst: 5,
     image: "/images/sakura-jacuzzi-1.jpg",
     tone: "from-[#efc9b8] to-[#8b5a4a]",
+    occasion: "Honeymoon",
+    locations: ["6th-stage"],
   },
   {
     slug: "proposal",
     name: "Proposal & Surprises",
-    description: "Tell us the plan. We'll set the scene so you can ask the question.",
+    description: "Planning to pop the question or surprise someone special? Share the idea and we'll decorate the suite to match.",
     price: 3000,
     gst: 5,
     image: "/images/santorini-pool-2.jpg",
     tone: "from-[#d9b36c] to-[#5b3d1c]",
+    occasion: "Romantic Getaway",
+    locations: ["6th-stage"],
   },
 ];
 

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { addDays, isISODate, nightsBetween, todayIST } from "../dates";
 import { bill, quote } from "../pricing";
-import { extraGuestCharge } from "../site";
+import { addonOffered, extraGuestCharge } from "../site";
 import { isFree } from "./availability";
 import { loadContentRecord } from "./content";
 import { BOOKING_SOURCES, BOOKING_STATUSES, Booking, HOLDING, PAYMENT_MODES, type BookingStatus } from "./models";
@@ -116,9 +116,9 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
   if (name.length < 2) return { error: "Please enter your name." } as const;
   if (!/^[+\d][\d\s-]{6,18}$/.test(phone)) return { error: "Please enter a valid phone number." } as const;
 
-  // Celebration decor is offered where the themed suites are (6th Stage) and at JP Nagar 7th Phase
+  // Celebration decor only where each add-on is offered (set per add-on in the admin; 6th Stage)
   const requested = Array.isArray(input.addons) ? input.addons.filter((a): a is string => typeof a === "string") : [];
-  const addons = suite.location === "jp-nagar" || suite.location === "6th-stage" ? requested.filter((a) => allAddons.some((x) => x.slug === a)) : [];
+  const addons = [...new Set(requested)].filter((slug) => allAddons.some((x) => x.slug === slug && addonOffered(x, suite.location)));
 
   // Only the admin sets prices, payments, status and source
   const p = source === "admin" ? priceFields(input) : null;
