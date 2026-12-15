@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { isISODate, nightsBetween } from "@/lib/dates";
+import { eachNight, isISODate, nightsBetween } from "@/lib/dates";
+import { unitsOf } from "@/lib/site";
 import { currentAdmin, unauthorized } from "@/lib/server/auth";
 import { loadContentRecord } from "@/lib/server/content";
 import { db } from "@/lib/server/db";
@@ -33,7 +34,11 @@ export const GET = handle(async (req: NextRequest) => {
         .map((b) => ({ kind: "booking" as const, label: `${b.name} (${b.ref})`, from: b.checkIn, to: b.checkOut, status: b.status })),
       ...blocks.filter((b) => b.suite === s.slug).map((b) => ({ kind: "block" as const, label: b.reason, from: b.from, to: b.to })),
     ].sort((a, b) => a.from.localeCompare(b.from));
-    return { slug: s.slug, name: s.name, location: s.location, price: s.price, hidden: !!s.hidden, image: s.image, free: clashes.length === 0, clashes };
+    // Free when no night is blocked and no night has all of the listing's rooms booked
+    const stays = bookings.filter((b) => b.suite === s.slug);
+    const full = eachNight(from, to).some((n) => stays.filter((b) => b.checkIn <= n && n < b.checkOut).length >= unitsOf(s));
+    const free = !full && !clashes.some((c) => c.kind === "block");
+    return { slug: s.slug, name: s.name, location: s.location, price: s.price, hidden: !!s.hidden, image: s.image, units: unitsOf(s), free, clashes };
   });
   return Response.json({ from, to, nights: nightsBetween(from, to), suites }, { headers: { "Cache-Control": "no-store" } });
 });

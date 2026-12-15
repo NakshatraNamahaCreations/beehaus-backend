@@ -87,6 +87,7 @@ export type Suite = {
   guests: number; // most guests the suite takes
   includedGuests?: number; // guests covered by the price (if fewer than `guests`)
   extraGuestFee?: number; // per extra guest, per night, before GST
+  units?: number; // identical rooms/flats of this kind (default 1); stays bookable until all are taken
   short: string;
   description: string;
   features: string[];
@@ -183,6 +184,7 @@ export const suites: Suite[] = [
     theme: "Luxury and Spacious",
     location: "5th-stage",
     price: 3000,
+    units: 10,
     gst: 5,
     size: "900 sq ft",
     guests: 2,
@@ -201,6 +203,7 @@ export const suites: Suite[] = [
     theme: "Luxury and Spacious",
     location: "5th-stage",
     price: 5000,
+    units: 6,
     gst: 5,
     size: "1000 Sqft",
     guests: 4,
@@ -345,3 +348,5 @@ export const includedGuests = (s: Pick<Suite, "guests" | "includedGuests">) => M
 /** Extra charge per night (before GST) for guests beyond those the price covers. */
 export const extraGuestCharge = (s: Pick<Suite, "guests" | "includedGuests" | "extraGuestFee">, guests: number) =>
   Math.max(0, Math.min(guests, s.guests) - includedGuests(s)) * (s.extraGuestFee ?? 0);
+/** How many identical rooms/flats a listing has (1 unless set). */
+export const unitsOf = (s?: Pick<Suite, "units">) => Math.max(1, Math.floor(s?.units ?? 1));

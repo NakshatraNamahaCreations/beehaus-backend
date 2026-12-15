@@ -115,6 +115,7 @@ export function cleanSuites(v: unknown): SuiteRecord[] {
       // Optional: guests the price covers, and the charge per extra guest per night
       includedGuests: r.includedGuests === undefined || r.includedGuests === null || r.includedGuests === "" ? undefined : num(r.includedGuests, `${name} guests included in the price`, 1, 30),
       extraGuestFee: r.extraGuestFee === undefined || r.extraGuestFee === null || r.extraGuestFee === "" ? undefined : num(r.extraGuestFee, `${name} extra guest fee`, 0, 1_000_000) || undefined,
+      units: r.units === undefined || r.units === null || r.units === "" ? undefined : num(r.units, `${name} number of rooms`, 1, 100),
       short: text(r.short, 200),
       description: text(r.description, 2000),
       features: strings(r.features, 80),
