@@ -54,6 +54,9 @@ const bookingSchema = new Schema(
     },
     status: { type: String, enum: BOOKING_STATUSES, default: "pending", index: true },
     source: { type: String, enum: BOOKING_SOURCES, default: "website" },
+    // Invoice: numbered once, the first time one is made (PREFIX-YYYY-0001)
+    invoiceNo: { type: String, sparse: true, unique: true },
+    invoiceDate: Date,
     confirmedAt: Date,
     checkedInAt: Date,
     checkedOutAt: Date,
@@ -91,6 +94,11 @@ const adminSchema = new Schema(
   },
   { timestamps: true },
 );
+
+/** Running numbers, e.g. the invoice sequence per year (`_id: "invoice-2026"`). */
+const counterSchema = new Schema({ _id: { type: String }, seq: { type: Number, default: 0 } });
+export const Counter =
+  (mongoose.models.Counter as Model<InferSchemaType<typeof counterSchema>>) || mongoose.model("Counter", counterSchema);
 
 /** Editable website content: one document (`_id: "site"`); each section replaces the default from lib/site.ts once saved. */
 const contentSchema = new Schema(

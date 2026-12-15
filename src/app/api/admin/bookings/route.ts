@@ -27,7 +27,7 @@ export const GET = handle(async (req: NextRequest) => {
   const q = p.get("q")?.trim();
   if (q) {
     const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    filter.$or = [{ name: rx }, { phone: rx }, { ref: rx }, { email: rx }];
+    filter.$or = [{ name: rx }, { phone: rx }, { ref: rx }, { email: rx }, { invoiceNo: rx }];
   }
 
   await db();
