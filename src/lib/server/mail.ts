@@ -7,14 +7,26 @@ import { Booking } from "./models";
 // SMTP_USER is the Gmail address and SMTP_PASS a Gmail *app password* (Google account →
 // Security → 2-Step Verification → App passwords), never the account's normal password.
 // MAIL_NOTIFY (optional) gets a copy of every confirmation, e.g. the team's inbox.
+// A location can send from its own Gmail: the same names ending in the location id, e.g. for
+// "6th-stage" SMTP_USER_6TH_STAGE, SMTP_PASS_6TH_STAGE and MAIL_NOTIFY_6TH_STAGE (the copy goes
+// to that location's address when MAIL_NOTIFY_… is not set). Other locations use the default.
 
-const user = () => (process.env.SMTP_USER ?? "").trim();
-const pass = () => (process.env.SMTP_PASS ?? "").replace(/\s+/g, "");
-/** True once the Gmail address and app password are set. */
-export const mailEnabled = () => Boolean(user() && pass());
+const suffix = (account: string) => (account ? "_" + account.toUpperCase().replace(/[^A-Z0-9]+/g, "_") : "");
+const env = (name: string, account: string) => process.env[name + suffix(account)] ?? "";
+const user = (account = "") => env("SMTP_USER", account).trim();
+const pass = (account = "") => env("SMTP_PASS", account).replace(/\s+/g, "");
+/** The mail account a location sends from: its own when set, else the default (""). */
+const mailAccountFor = (location?: string) => (location && user(location) && pass(location) ? location : "");
+const notifyOf = (account: string) => env("MAIL_NOTIFY", account).trim() || (account ? user(account) : "");
+/** True once a Gmail address and app password are set (the default, or the location's own). */
+export const mailEnabled = (location?: string) => Boolean(user(mailAccountFor(location)) && pass(mailAccountFor(location)));
 
-let transport: nodemailer.Transporter | null = null;
-const transporter = () => (transport ??= nodemailer.createTransport({ service: "gmail", auth: { user: user(), pass: pass() } }));
+const transports = new Map<string, nodemailer.Transporter>();
+const transporter = (account: string) => {
+  let t = transports.get(account);
+  if (!t) transports.set(account, (t = nodemailer.createTransport({ service: "gmail", auth: { user: user(account), pass: pass(account) } })));
+  return t;
+};
 
 type BookingRecord = InstanceType<typeof Booking>;
 
@@ -100,20 +112,22 @@ async function compose(b: BookingRecord) {
     `Questions? ${site.phone}`,
   ].filter(Boolean).join("\n");
 
-  return { subject: `Your booking ${b.ref} at ${business}${location ? `, ${location.name}` : ""} is ${status}`, html, text, business };
+  return { subject: `Your booking ${b.ref} at ${business}${location ? `, ${location.name}` : ""} is ${status}`, html, text, business, locationId: suite?.location ?? "" };
 }
 
 /** Email the guest their booking (a copy goes to MAIL_NOTIFY) and note when it was sent. */
 export async function sendConfirmation(b: BookingRecord) {
-  if (!mailEnabled()) throw new Error("Email is not set up on the server (SMTP_USER and SMTP_PASS).");
   if (!b.email) throw new Error("This booking has no email address.");
   const m = await compose(b);
-  const notify = (process.env.MAIL_NOTIFY ?? "").trim();
-  await transporter().sendMail({
-    from: { name: m.business, address: user() },
+  // Sent from the Gmail of the booking's location when it has one (e.g. 6th Stage), else the default
+  const account = mailAccountFor(m.locationId);
+  if (!user(account) || !pass(account)) throw new Error("Email is not set up on the server (SMTP_USER and SMTP_PASS).");
+  const notify = notifyOf(account);
+  await transporter(account).sendMail({
+    from: { name: m.business, address: user(account) },
     to: b.email,
     bcc: notify || undefined,
-    replyTo: notify || user(),
+    replyTo: notify || user(account),
     subject: m.subject,
     html: m.html,
     text: m.text,
@@ -123,7 +137,7 @@ export async function sendConfirmation(b: BookingRecord) {
 
 /** After an online payment: email the guest once, without holding up the payment if mail fails. */
 export async function confirmByEmailOnce(b: BookingRecord) {
-  if (!mailEnabled() || !b.email || b.get("confirmationEmailAt")) return;
+  if (!b.email || b.get("confirmationEmailAt")) return;
   try {
     await sendConfirmation(b);
   } catch (err) {

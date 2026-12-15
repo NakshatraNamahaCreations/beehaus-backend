@@ -2,8 +2,7 @@ import { createBooking } from "@/lib/server/bookings";
 import { loadContentRecord } from "@/lib/server/content";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
-import { startPayment } from "@/lib/server/payments";
-import { razorpayEnabled } from "@/lib/server/razorpay";
+import { onlinePaymentFor, startPayment } from "@/lib/server/payments";
 
 /**
  * POST /api/bookings: a guest books from the website.
@@ -21,7 +20,7 @@ export const POST = handle(async (req: Request) => {
 
   let payment = null;
   // Admin → Settings can switch online payment off: bookings then come in as requests
-  if (razorpayEnabled() && (await loadContentRecord()).settings.onlinePayment !== false) {
+  if ((await onlinePaymentFor(b.suite)) && (await loadContentRecord()).settings.onlinePayment !== false) {
     try {
       payment = await startPayment(b);
     } catch (err) {

@@ -3,7 +3,7 @@ import { isFree } from "@/lib/server/availability";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
 import { Booking } from "@/lib/server/models";
-import { markPaid } from "@/lib/server/payments";
+import { markPaid, paymentAccount } from "@/lib/server/payments";
 import { razorpayEnabled, settledPayment } from "@/lib/server/razorpay";
 
 /**
@@ -21,7 +21,7 @@ export const POST = handle(async () => {
   let confirmed = 0, clash = 0, failed = 0;
   for (const b of open) {
     try {
-      const paid = await settledPayment(b.get("payment.orderId"));
+      const paid = await settledPayment(paymentAccount(b), b.get("payment.orderId"));
       if (!paid) continue;
       if (b.status === "cancelled") {
         if (await isFree(b.suite, b.checkIn, b.checkOut, String(b._id))) {

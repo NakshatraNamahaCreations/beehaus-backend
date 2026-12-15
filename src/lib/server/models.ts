@@ -45,6 +45,7 @@ const bookingSchema = new Schema(
     // Online payment for website bookings (Razorpay); the nights are held until holdUntil
     payment: {
       provider: String,
+      account: String, // which Razorpay account took it: a location id, or "" for the default
       orderId: { type: String, index: true },
       paymentId: String,
       method: String, // upi, card, netbanking, wallet…
