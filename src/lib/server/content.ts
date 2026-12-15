@@ -26,8 +26,17 @@ export async function loadContentRecord(): Promise<ContentRecord> {
     suites: Array.isArray(doc.suites) ? doc.suites.map(dropNulls) : base.suites,
     addons: Array.isArray(doc.addons) ? doc.addons.map(dropNulls) : base.addons,
     gallery: Array.isArray(doc.gallery) ? doc.gallery.map(dropNulls) : base.gallery,
-    settings: doc.settings && typeof doc.settings === "object" ? { ...base.settings, ...doc.settings } : base.settings,
+    settings: doc.settings && typeof doc.settings === "object" ? withAllLocations({ ...base.settings, ...doc.settings }, base.settings) : base.settings,
   };
+}
+
+/**
+ * Saved settings list the locations that existed when they were saved. Keep every built-in
+ * location (a new one like 6th Stage appears at once), with any saved details on top.
+ */
+function withAllLocations(settings: ContentRecord["settings"], base: ContentRecord["settings"]): ContentRecord["settings"] {
+  const saved = Array.isArray(settings.locations) ? settings.locations : [];
+  return { ...settings, locations: base.locations.map((loc) => ({ ...loc, ...(saved.find((l) => l?.id === loc.id) ?? {}) })) };
 }
 
 /**
@@ -173,7 +182,7 @@ export function cleanSettings(v: unknown): Settings {
     checkIn: required(r.checkIn, "Check-in time", 40),
     checkOut: required(r.checkOut, "Check-out time", 40),
     arrivals: text(r.arrivals, 120),
-    // The two locations are fixed (suites point at them); only their details can change.
+    // The locations are fixed (suites point at them); only their details can change.
     locations: base.locations.map((loc) => {
       const l = locIn.find((x) => x?.id === loc.id) ?? {};
       return {

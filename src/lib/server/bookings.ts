@@ -115,9 +115,9 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
   if (name.length < 2) return { error: "Please enter your name." } as const;
   if (!/^[+\d][\d\s-]{6,18}$/.test(phone)) return { error: "Please enter a valid phone number." } as const;
 
-  // Celebration decor is only offered at JP Nagar 7th Phase
+  // Celebration decor is offered where the themed suites are (6th Stage) and at JP Nagar 7th Phase
   const requested = Array.isArray(input.addons) ? input.addons.filter((a): a is string => typeof a === "string") : [];
-  const addons = suite.location === "jp-nagar" ? requested.filter((a) => allAddons.some((x) => x.slug === a)) : [];
+  const addons = suite.location === "jp-nagar" || suite.location === "6th-stage" ? requested.filter((a) => allAddons.some((x) => x.slug === a)) : [];
 
   // Only the admin sets prices, payments, status and source
   const p = source === "admin" ? priceFields(input) : null;

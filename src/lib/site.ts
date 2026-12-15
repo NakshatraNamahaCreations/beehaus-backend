@@ -29,7 +29,7 @@ export const site = {
   },
 };
 
-export type LocationId = "jp-nagar" | "5th-stage";
+export type LocationId = "jp-nagar" | "6th-stage" | "5th-stage";
 
 export type Location = {
   id: LocationId;
@@ -51,6 +51,15 @@ export const locations: Location[] = [
       "https://www.google.com/maps?q=12.894022941589355,77.57843780517578&z=17&hl=en",
     embedUrl:
       "https://www.google.com/maps?q=12.894022941589355,77.57843780517578&z=17&hl=en&output=embed",
+  },
+  {
+    id: "6th-stage",
+    name: "Banashankari 6th Stage",
+    short: "6th Stage",
+    // TODO: confirm the street address and map pin for this location
+    address: "Banashankari 6th Stage, Bangalore 560061",
+    mapsUrl: "https://www.google.com/maps?q=Banashankari+6th+Stage,+Bangalore+560061&hl=en",
+    embedUrl: "https://www.google.com/maps?q=Banashankari+6th+Stage,+Bangalore+560061&hl=en&output=embed",
   },
   {
     id: "5th-stage",
@@ -90,7 +99,7 @@ export const suites: Suite[] = [
     slug: "tulum",
     name: "Tulum",
     theme: "Boho Chic",
-    location: "jp-nagar",
+    location: "6th-stage",
     price: 10600,
     gst: 18,
     size: "900 sq ft",
@@ -107,7 +116,7 @@ export const suites: Suite[] = [
     slug: "riviera",
     name: "Riviera",
     theme: "Mediterranean Serenity",
-    location: "jp-nagar",
+    location: "6th-stage",
     price: 10600,
     gst: 18,
     size: "900 sq ft",
@@ -124,7 +133,7 @@ export const suites: Suite[] = [
     slug: "sakura",
     name: "Sakura",
     theme: "Blush & Bloom",
-    location: "jp-nagar",
+    location: "6th-stage",
     price: 10600,
     gst: 18,
     size: "900 sq ft",
@@ -141,7 +150,7 @@ export const suites: Suite[] = [
     slug: "santorini",
     name: "Santorini",
     theme: "Aegean Grandeur",
-    location: "jp-nagar",
+    location: "6th-stage",
     price: 10600,
     gst: 18,
     size: "900 sq ft",

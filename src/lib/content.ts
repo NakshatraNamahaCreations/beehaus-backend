@@ -63,7 +63,7 @@ export type ContentRecord = {
 };
 
 export const CATEGORIES: GalleryCategory[] = ["Suites", "Spaces", "Romantic Setups"];
-export const LOCATION_IDS: LocationId[] = ["jp-nagar", "5th-stage"];
+export const LOCATION_IDS: LocationId[] = ["jp-nagar", "6th-stage", "5th-stage"];
 
 // TODO (from the original site): review these with the Bee Haus team
 const defaultHouseRules = [
@@ -134,9 +134,12 @@ export function toContent(record: ContentRecord) {
     checkOut: s.checkOut,
     arrivals: s.arrivals,
   };
+  // Only locations with at least one room on the website (a new location stays out of the
+  // menus until its rooms are moved to it)
+  const shown = s.locations.filter((l) => record.suites.some((x) => x.location === l.id && !x.hidden));
   return {
     site,
-    locations: s.locations,
+    locations: shown.length ? shown : s.locations,
     suites: record.suites.filter((x) => !x.hidden),
     allSuites: record.suites,
     addons: record.addons.filter((x) => !x.hidden),
