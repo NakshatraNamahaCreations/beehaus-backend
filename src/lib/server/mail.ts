@@ -100,7 +100,7 @@ async function compose(b: BookingRecord) {
     `Questions? ${site.phone}`,
   ].filter(Boolean).join("\n");
 
-  return { subject: `Your booking ${b.ref} at ${business} is ${status}`, html, text, business };
+  return { subject: `Your booking ${b.ref} at ${business}${location ? `, ${location.name}` : ""} is ${status}`, html, text, business };
 }
 
 /** Email the guest their booking (a copy goes to MAIL_NOTIFY) and note when it was sent. */
