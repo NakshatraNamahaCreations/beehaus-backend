@@ -40,18 +40,8 @@ export type Location = {
   embedUrl: string;
 };
 
+// The order here is the order shown everywhere (menus, dropdowns, tabs)
 export const locations: Location[] = [
-  {
-    id: "jp-nagar",
-    name: "JP Nagar 7th Phase",
-    short: "JP Nagar",
-    // TODO: confirm the street address for this pin
-    address: "JP Nagar 7th Phase, Bangalore",
-    mapsUrl:
-      "https://www.google.com/maps?q=12.894022941589355,77.57843780517578&z=17&hl=en",
-    embedUrl:
-      "https://www.google.com/maps?q=12.894022941589355,77.57843780517578&z=17&hl=en&output=embed",
-  },
   {
     id: "6th-stage",
     name: "Banashankari 6th Stage",
@@ -70,6 +60,17 @@ export const locations: Location[] = [
       "https://www.google.com/maps?q=12.900843620300293,77.53178405761719&z=17&hl=en",
     embedUrl:
       "https://www.google.com/maps?q=12.900843620300293,77.53178405761719&z=17&hl=en&output=embed",
+  },
+  {
+    id: "jp-nagar",
+    name: "JP Nagar 7th Phase",
+    short: "JP Nagar",
+    // TODO: confirm the street address for this pin
+    address: "JP Nagar 7th Phase, Bangalore",
+    mapsUrl:
+      "https://www.google.com/maps?q=12.894022941589355,77.57843780517578&z=17&hl=en",
+    embedUrl:
+      "https://www.google.com/maps?q=12.894022941589355,77.57843780517578&z=17&hl=en&output=embed",
   },
 ];
 

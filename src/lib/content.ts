@@ -78,7 +78,7 @@ export type ContentRecord = {
 };
 
 export const CATEGORIES: GalleryCategory[] = ["Suites", "Spaces", "Romantic Setups"];
-export const LOCATION_IDS: LocationId[] = ["jp-nagar", "6th-stage", "5th-stage"];
+export const LOCATION_IDS: LocationId[] = ["6th-stage", "5th-stage", "jp-nagar"]; // the order shown everywhere
 
 // TODO (from the original site): review these with the Bee Haus team
 const defaultHouseRules = [
