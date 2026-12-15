@@ -7,11 +7,15 @@ import { BOOKING_STATUSES, Booking } from "@/lib/server/models";
 import { settleExpiredHolds } from "@/lib/server/payments";
 import { todayIST } from "@/lib/dates";
 
+/** Bookings made without online payment (admin, phone…) or whose Razorpay payment went through */
+const PAID_OR_OFFLINE = { "payment.status": { $nin: ["created", "expired"] as ("created" | "expired")[] } };
+
 /** GET /api/admin/bookings?status=&suite=&q=&when=upcoming|past|all → bookings + counts */
 export const GET = handle(async (req: NextRequest) => {
   if (!(await currentAdmin())) return unauthorized();
   const p = req.nextUrl.searchParams;
-  const filter: Record<string, unknown> = {};
+  // Website bookings show only once paid: an online payment still open, or never made, is left out
+  const filter: Record<string, unknown> = { ...PAID_OR_OFFLINE };
   const status = p.get("status");
   if (status && (BOOKING_STATUSES as readonly string[]).includes(status)) filter.status = status;
   const suite = p.get("suite");
@@ -30,8 +34,8 @@ export const GET = handle(async (req: NextRequest) => {
   await settleExpiredHolds();
   const [bookings, counts, arrivals, departures] = await Promise.all([
     Booking.find(filter).sort(when === "past" ? { checkIn: -1 } : { checkIn: 1 }).limit(500).lean(),
-    Booking.aggregate([{ $match: { checkOut: { $gte: today } } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
-    Booking.countDocuments({ checkIn: today, status: { $in: ["confirmed", "pending"] } }),
+    Booking.aggregate([{ $match: { checkOut: { $gte: today }, ...PAID_OR_OFFLINE } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
+    Booking.countDocuments({ checkIn: today, status: { $in: ["confirmed", "pending"] }, ...PAID_OR_OFFLINE }),
     Booking.countDocuments({ checkOut: today, status: "checked_in" }),
   ]);
   return Response.json({
