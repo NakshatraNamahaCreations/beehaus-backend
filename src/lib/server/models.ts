@@ -57,6 +57,7 @@ const bookingSchema = new Schema(
     // Invoice: numbered once, the first time one is made (PREFIX-YYYY-0001)
     invoiceNo: { type: String, sparse: true, unique: true },
     invoiceDate: Date,
+    confirmationEmailAt: Date, // when the confirmation email last went to the guest
     confirmedAt: Date,
     checkedInAt: Date,
     checkedOutAt: Date,

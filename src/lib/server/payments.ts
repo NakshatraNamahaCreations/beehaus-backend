@@ -1,3 +1,4 @@
+import { confirmByEmailOnce } from "./mail";
 import { Booking } from "./models";
 import { createOrder, razorpayEnabled, razorpayKeyId, settledPayment } from "./razorpay";
 
@@ -33,6 +34,7 @@ export async function markPaid(booking: BookingRecord, paymentId: string, method
     booking.confirmedAt = new Date();
   }
   await booking.save();
+  await confirmByEmailOnce(booking);
 }
 
 /** Free the nights of a booking whose online payment didn't happen. */
