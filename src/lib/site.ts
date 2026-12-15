@@ -76,6 +76,9 @@ export const locations: Location[] = [
 export const getLocation = (id: LocationId) =>
   locations.find((l) => l.id === id)!;
 
+/** A suite's offer: % or ₹ off each night (before GST), for check-ins up to `until` (YYYY-MM-DD, optional). */
+export type SuiteOffer = { type: "percent" | "fixed"; value: number; label?: string; until?: string };
+
 export type Suite = {
   slug: string;
   name: string;
@@ -88,6 +91,7 @@ export type Suite = {
   includedGuests?: number; // guests covered by the price (if fewer than `guests`)
   extraGuestFee?: number; // per extra guest, per night, before GST
   units?: number; // identical rooms/flats of this kind (default 1); stays bookable until all are taken
+  offer?: SuiteOffer; // a discount shown on the website and taken off the nightly price
   short: string;
   description: string;
   features: string[];
@@ -348,5 +352,17 @@ export const includedGuests = (s: Pick<Suite, "guests" | "includedGuests">) => M
 /** Extra charge per night (before GST) for guests beyond those the price covers. */
 export const extraGuestCharge = (s: Pick<Suite, "guests" | "includedGuests" | "extraGuestFee">, guests: number) =>
   Math.max(0, Math.min(guests, s.guests) - includedGuests(s)) * (s.extraGuestFee ?? 0);
+/** The offer that applies to a stay checking in on `checkIn` (today if not given), or null. */
+export const activeOffer = (s: Pick<Suite, "offer">, checkIn?: string) =>
+  s.offer && s.offer.value > 0 && (!s.offer.until || !checkIn || checkIn <= s.offer.until) ? s.offer : null;
+/** Money off a stay's base fee for the suite's offer (before GST). */
+export const offerDiscount = (s: Pick<Suite, "offer">, nightly: number[], checkIn?: string) => {
+  const o = activeOffer(s, checkIn);
+  if (!o) return 0;
+  const stay = nightly.reduce((a, b) => a + b, 0);
+  return Math.min(stay, Math.round(o.type === "percent" ? (stay * Math.min(o.value, 100)) / 100 : o.value * nightly.length));
+};
+/** Short text for an offer, e.g. "15% off" or "₹1,000 off / night". */
+export const offerText = (o: SuiteOffer) => o.label || (o.type === "percent" ? `${o.value}% off` : `₹${o.value.toLocaleString("en-IN")} off / night`);
 /** How many identical rooms/flats a listing has (1 unless set). */
 export const unitsOf = (s?: Pick<Suite, "units">) => Math.max(1, Math.floor(s?.units ?? 1));

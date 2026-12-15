@@ -29,3 +29,11 @@ export function bill({ nightly, taxRate, discount = 0, convenienceFee = 0, addon
   const fee = Math.max(0, convenienceFee);
   return { stay, extraGuests: extra, discount: off, stayGst, addons, convenienceFee: fee, total: stay + extra - off + stayGst + addons + fee };
 }
+
+/** Convenience fee settings (Admin → Settings → Invoices & pricing). Website bookings only. */
+export type FeeSettings = { convenienceFee?: number; convenienceFeeType?: "fixed" | "percent" };
+/** The convenience fee on a total after GST: a % of it, or a fixed amount. It is not taxed. */
+export function convenienceFeeFor(subtotal: number, f?: FeeSettings) {
+  const v = Math.max(0, Number(f?.convenienceFee) || 0);
+  return Math.round(f?.convenienceFeeType === "percent" ? (subtotal * Math.min(v, 100)) / 100 : v);
+}

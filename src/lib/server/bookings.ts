@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { addDays, isISODate, nightsBetween, todayIST } from "../dates";
-import { bill, quote } from "../pricing";
-import { addonOffered, extraGuestCharge } from "../site";
+import { bill, convenienceFeeFor, quote } from "../pricing";
+import { toContent } from "../content";
+import { addonOffered, extraGuestCharge, offerDiscount } from "../site";
 import { isFree } from "./availability";
 import { loadContentRecord } from "./content";
 import { BOOKING_SOURCES, BOOKING_STATUSES, Booking, HOLDING, PAYMENT_MODES, type BookingStatus } from "./models";
@@ -134,7 +135,13 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
   const taxRate = p?.taxRate ?? suite.gst;
   // Guests beyond those the price covers (e.g. a 3rd guest in a suite for 2) pay extra each night
   const extraPerNight = extraGuestCharge(suite, guests);
-  const amountDue = bill({ nightly, taxRate, discount: p?.discount, convenienceFee: p?.convenienceFee, addons: extras, extraGuests: extraPerNight * nights });
+  // Website bookings: the suite's offer comes off the base fee, and the convenience fee from
+  // Settings goes on top of the total after GST. The admin sets both by hand on its own bookings.
+  const settings = toContent(content);
+  const discount = p ? p.discount : offerDiscount(suite, nightly, checkIn);
+  const before = bill({ nightly, taxRate, discount, addons: extras, extraGuests: extraPerNight * nights });
+  const convenienceFee = p ? p.convenienceFee : settings.onlinePayment ? convenienceFeeFor(before.total, settings.fees) : 0;
+  const amountDue = bill({ nightly, taxRate, discount, convenienceFee, addons: extras, extraGuests: extraPerNight * nights });
   const stamp = STAMP[status];
 
   // Retry on the very unlikely event of a duplicate reference
@@ -156,8 +163,8 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
         adminNotes: p ? str(input.adminNotes, 1000) || undefined : undefined,
         rate: p?.rate,
         taxRate: p?.taxRate,
-        discount: p?.discount ?? 0,
-        convenienceFee: p?.convenienceFee ?? 0,
+        discount: discount ?? 0,
+        convenienceFee: convenienceFee ?? 0,
         extraGuestFee: extraPerNight || undefined,
         amount: amountDue,
         amountPaid: p?.amountPaid ?? 0,

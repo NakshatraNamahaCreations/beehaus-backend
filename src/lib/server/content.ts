@@ -115,6 +115,7 @@ export function cleanSuites(v: unknown): SuiteRecord[] {
       // Optional: guests the price covers, and the charge per extra guest per night
       includedGuests: r.includedGuests === undefined || r.includedGuests === null || r.includedGuests === "" ? undefined : num(r.includedGuests, `${name} guests included in the price`, 1, 30),
       extraGuestFee: r.extraGuestFee === undefined || r.extraGuestFee === null || r.extraGuestFee === "" ? undefined : num(r.extraGuestFee, `${name} extra guest fee`, 0, 1_000_000) || undefined,
+      offer: cleanOffer(r.offer, name),
       units: r.units === undefined || r.units === null || r.units === "" ? undefined : num(r.units, `${name} number of rooms`, 1, 100),
       short: text(r.short, 200),
       description: text(r.description, 2000),
@@ -128,6 +129,16 @@ export function cleanSuites(v: unknown): SuiteRecord[] {
   });
   if (!out.some((s) => !s.hidden)) fail("Keep at least one suite visible on the website.");
   return out;
+}
+
+function cleanOffer(v: unknown, name: string): SuiteRecord["offer"] {
+  const o = (v ?? {}) as Record<string, unknown>;
+  if (o.value === undefined || o.value === null || o.value === "" || Number(o.value) === 0) return undefined;
+  const type = o.type === "fixed" ? "fixed" : "percent";
+  const value = num(o.value, `${name} offer`, 0, type === "percent" ? 90 : 1_000_000);
+  const until = text(o.until, 10);
+  if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) fail(`${name} offer end date is not a date.`);
+  return { type, value, label: text(o.label, 40) || undefined, until: until || undefined };
 }
 
 export function cleanAddons(v: unknown): AddonRecord[] {
@@ -211,6 +222,25 @@ export function cleanSettings(v: unknown): Settings {
     cancellation: list(r.cancellation ?? [], "Cancellation policy", 20)
       .map((p) => ({ title: text((p as Section2)?.title, 100), text: text((p as Section2)?.text, 1000) }))
       .filter((p) => p.title && p.text),
+    invoice: cleanInvoice(r.invoice),
+    occasions: strings(r.occasions, 40).slice(0, 20),
+    onlinePayment: r.onlinePayment === false ? false : undefined,
+  };
+}
+function cleanInvoice(v: unknown): Settings["invoice"] {
+  const r = (v ?? {}) as Record<string, unknown>;
+  const gstin = text(r.gstin, 20).toUpperCase();
+  if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) fail("GSTIN has 15 letters and digits.");
+  const prefix = text(r.prefix, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const type = r.convenienceFeeType === "percent" ? "percent" : "fixed";
+  const fee = r.convenienceFee === undefined || r.convenienceFee === null || r.convenienceFee === "" ? 0 : num(r.convenienceFee, "Convenience fee", 0, type === "percent" ? 20 : 100_000);
+  return {
+    businessName: text(r.businessName, 100) || undefined,
+    gstin: gstin || undefined,
+    prefix: prefix || undefined,
+    note: text(r.note, 300) || undefined,
+    convenienceFee: fee || undefined,
+    convenienceFeeType: type,
   };
 }
 type Policy = { label?: unknown; value?: unknown };

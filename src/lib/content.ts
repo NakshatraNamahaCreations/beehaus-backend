@@ -11,6 +11,7 @@ import {
   addons as defaultAddons,
   gallery as defaultGallery,
   locations as defaultLocations,
+  OCCASIONS,
   policies as defaultPolicies,
   site as defaultSite,
   suites as defaultSuites,
@@ -20,6 +21,7 @@ import {
   type LocationId,
   type Suite,
 } from "./site";
+import type { FeeSettings } from "./pricing";
 
 export type { Addon, GalleryCategory, Location, LocationId, Suite };
 
@@ -52,6 +54,19 @@ export type Settings = {
   policies: Policy[];
   houseRules: string[];
   cancellation: PolicySection[];
+  invoice?: InvoiceSettings;
+  occasions?: string[]; // the occasion list in the booking forms (Settings); OCCASIONS when empty
+  onlinePayment?: boolean; // false: website bookings are taken as requests, no Razorpay
+};
+
+/** Admin → Settings → Invoices & pricing. */
+export type InvoiceSettings = {
+  businessName?: string;
+  gstin?: string;
+  prefix?: string; // invoice numbers look like PREFIX-2026-0001
+  note?: string; // thank-you note at the foot of the invoice
+  convenienceFee?: number;
+  convenienceFeeType?: "fixed" | "percent";
 };
 
 /** Everything the admin can edit, as stored. */
@@ -148,6 +163,11 @@ export function toContent(record: ContentRecord) {
     policies: s.policies,
     houseRules: s.houseRules,
     cancellation: s.cancellation,
+    occasions: s.occasions?.length ? s.occasions : OCCASIONS,
+    onlinePayment: s.onlinePayment !== false,
+    // Convenience fee on website bookings, and the details printed on invoices
+    fees: { convenienceFee: s.invoice?.convenienceFee ?? 0, convenienceFeeType: s.invoice?.convenienceFeeType ?? "fixed" } as FeeSettings,
+    invoice: s.invoice ?? {},
   };
 }
 
