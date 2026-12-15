@@ -1,6 +1,7 @@
 import { isValidObjectId } from "mongoose";
 import { currentAdmin, unauthorized } from "@/lib/server/auth";
 import { updateBooking } from "@/lib/server/bookings";
+import { confirmByEmailOnce } from "@/lib/server/mail";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
 import { Booking } from "@/lib/server/models";
@@ -21,8 +22,11 @@ export const PATCH = handle(async (req: Request, ctx: RouteContext<"/api/admin/b
   await db();
   const booking = await Booking.findById(id);
   if (!booking) return bad("Booking not found.", 404);
+  const before = booking.status;
   const result = await updateBooking(booking, body);
   if ("error" in result) return bad(result.error as string, "conflict" in result ? 409 : 400);
+  // Just confirmed (e.g. a website request): email the guest their confirmation, once, in the background
+  if (before !== "confirmed" && result.booking.status === "confirmed") void confirmByEmailOnce(result.booking);
   return Response.json({ ok: true, status: result.booking.status, booking: view(result.booking) });
 });
 

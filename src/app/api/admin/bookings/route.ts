@@ -4,6 +4,7 @@ import { createBooking } from "@/lib/server/bookings";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
 import { BOOKING_STATUSES, Booking } from "@/lib/server/models";
+import { confirmByEmailOnce } from "@/lib/server/mail";
 import { settleExpiredHolds } from "@/lib/server/payments";
 import { todayIST } from "@/lib/dates";
 
@@ -54,5 +55,7 @@ export const POST = handle(async (req: Request) => {
   const result = await createBooking(body, "admin");
   if ("error" in result) return bad(result.error as string, "conflict" in result ? 409 : 400);
   const b = result.booking;
+  // A confirmed booking with an email: the guest gets their confirmation (once), in the background
+  if (b.status === "confirmed") void confirmByEmailOnce(b);
   return Response.json({ ref: b.ref, booking: { ...b.toObject(), id: String(b._id), _id: undefined } }, { status: 201 });
 });
