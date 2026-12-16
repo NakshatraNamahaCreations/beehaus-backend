@@ -1,3 +1,4 @@
+import { toContent } from "@/lib/content";
 import { createBooking } from "@/lib/server/bookings";
 import { loadContentRecord } from "@/lib/server/content";
 import { db } from "@/lib/server/db";
@@ -27,6 +28,11 @@ export const POST = handle(async (req: Request) => {
       // Payment couldn't start: don't keep the nights held for nothing
       console.error("[bookings] Razorpay order failed", b.ref, err);
       await b.deleteOne();
+      // Razorpay caps one payment (long stays can cost more): send the guest to the team instead
+      if (/maximum amount/i.test(String(err))) {
+        const phone = toContent(await loadContentRecord()).site.phone;
+        return bad(`This stay is more than we can take online in one payment. Please call or WhatsApp us on ${phone} and we'll book it for you.`, 400);
+      }
       return bad("Online payment is not available right now. Please try again in a moment.", 502);
     }
   }

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { addDays, isISODate, todayIST } from "@/lib/dates";
 import { takenNights } from "@/lib/server/availability";
+import { MAX_NIGHTS } from "@/lib/server/bookings";
 import { db } from "@/lib/server/db";
 import { loadContentRecord } from "@/lib/server/content";
 import { bad, handle } from "@/lib/server/http";
@@ -16,7 +17,7 @@ export const GET = handle(async (req: NextRequest) => {
   const content = await loadContentRecord();
   if (!slug) {
     const from = p.get("from"), to = p.get("to");
-    if (!isISODate(from) || !isISODate(to) || to <= from || to > addDays(from, 60)) return bad("Choose check-in and check-out dates.");
+    if (!isISODate(from) || !isISODate(to) || to <= from || to > addDays(from, MAX_NIGHTS)) return bad("Choose check-in and check-out dates.");
     await db();
     const shown = content.suites.filter((s) => !s.hidden);
     const taken = await Promise.all(shown.map(async (s) => ((await takenNights(s.slug, from, to)).size ? s.slug : null)));

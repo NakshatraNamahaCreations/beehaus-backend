@@ -5,6 +5,7 @@ import { currentAdmin, unauthorized } from "@/lib/server/auth";
 import { loadContentRecord } from "@/lib/server/content";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
+import { MAX_NIGHTS } from "@/lib/server/bookings";
 import { Block, Booking, HOLDING } from "@/lib/server/models";
 
 /**
@@ -16,7 +17,7 @@ export const GET = handle(async (req: NextRequest) => {
   const p = req.nextUrl.searchParams;
   const from = p.get("from"), to = p.get("to");
   if (!isISODate(from) || !isISODate(to) || to <= from) return bad("Choose a check-in date and a later check-out date.");
-  if (nightsBetween(from, to) > 60) return bad("Check up to 60 nights at a time.");
+  if (nightsBetween(from, to) > MAX_NIGHTS) return bad(`Check up to ${MAX_NIGHTS} nights at a time.`);
 
   await db();
   const [record, bookings, blocks] = await Promise.all([

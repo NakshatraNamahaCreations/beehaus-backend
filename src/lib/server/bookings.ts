@@ -8,7 +8,8 @@ import { loadContentRecord } from "./content";
 import { BOOKING_SOURCES, BOOKING_STATUSES, Booking, HOLDING, PAYMENT_MODES, type BookingStatus } from "./models";
 import { nightlyPrices } from "./prices";
 
-const MAX_NIGHTS = 30;
+/** Longest stay one booking can be: about 6 months, so 2 to 3 month stays go through. */
+export const MAX_NIGHTS = 180;
 
 /** Short, readable booking reference like BH-7K3QX (no easily-confused characters). */
 function newRef() {
