@@ -5,7 +5,7 @@ import { IdDoc } from "@/lib/server/models";
 
 /**
  * POST /api/id-documents (form fields "file", "side": front | back) → { id }
- * A guest uploads their Aadhaar card while booking; the id is sent with the booking, which
+ * A guest uploads a government ID (Aadhaar, PAN, Voter ID…) while booking; the id is sent with the booking, which
  * claims it. Uploads never claimed are deleted after a few hours. Files are never served publicly.
  */
 export const POST = handle(async (req: Request) => {

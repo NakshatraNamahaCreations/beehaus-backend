@@ -59,8 +59,10 @@ const bookingSchema = new Schema(
     invoiceNo: { type: String, sparse: true, unique: true },
     invoiceDate: Date,
     confirmationEmailAt: Date, // when the confirmation email last went to the guest
-    // Guest ID (Aadhaar card) for check-in. The files are private (IdDoc): only signed-in admins open them.
+    // Guest's government ID for check-in (Aadhaar, PAN, Voter ID…). The files are private (IdDoc):
+    // only signed-in admins open them.
     idProof: {
+      kind: String, // aadhaar | pan | voter | driving | passport
       docs: { type: [Schema.Types.ObjectId], default: undefined },
       status: { type: String, enum: ["", "uploaded", "verified", "rejected"] },
       note: String, // e.g. why it was rejected
@@ -136,7 +138,7 @@ const mediaSchema = new Schema(
 );
 
 /**
- * ID documents (Aadhaar card photos or PDF). Never public. An upload not yet attached to a
+ * Government ID documents (photos or PDF: Aadhaar, PAN, Voter ID…). Never public. An upload not yet attached to a
  * booking (the guest is still filling the form) is deleted by MongoDB after expireAt.
  */
 const idDocSchema = new Schema(

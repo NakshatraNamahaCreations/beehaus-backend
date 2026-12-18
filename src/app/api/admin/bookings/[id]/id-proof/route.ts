@@ -2,7 +2,7 @@ import { isValidObjectId } from "mongoose";
 import { currentAdmin, unauthorized } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
-import { idFileError, saveIdFile } from "@/lib/server/idproof";
+import { idFileError, idKind, saveIdFile } from "@/lib/server/idproof";
 import { Booking, IdDoc } from "@/lib/server/models";
 
 type Ctx = RouteContext<"/api/admin/bookings/[id]/id-proof">;
@@ -18,7 +18,8 @@ async function load(ctx: Ctx) {
 /**
  * POST /api/admin/bookings/:id/id-proof
  *  - JSON { status: "verified" | "rejected" | "uploaded", note? } → mark the guest's ID checked (or not)
- *  - form { file, side } → add an ID the team collected (phone or walk-in bookings)
+ *  - form { file, side, kind? } → add an ID the team collected (phone or walk-in bookings)
+ *  - JSON { kind } → set which ID it is
  */
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const admin = await currentAdmin();
@@ -35,12 +36,19 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     if (docs.length >= 4) return bad("This booking already has 4 ID files. Remove one first.");
     const doc = await saveIdFile(file as File, String(form?.get("side") ?? "front"), booking._id);
     booking.set("idProof.docs", [...docs, doc._id]);
+    if (idKind(form?.get("kind"))) booking.set("idProof.kind", idKind(form?.get("kind")));
     if (!booking.get("idProof.status") || booking.get("idProof.status") === "rejected") booking.set("idProof.status", "uploaded");
     await booking.save();
     return reply(booking);
   }
 
-  const body = (await req.json().catch(() => null)) as { status?: unknown; note?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { status?: unknown; note?: unknown; kind?: unknown } | null;
+  if (body?.kind !== undefined && body?.status === undefined) {
+    if (!idKind(body.kind)) return bad("Unknown ID type.");
+    booking.set("idProof.kind", idKind(body.kind));
+    await booking.save();
+    return reply(booking);
+  }
   const status = String(body?.status ?? "");
   if (!["verified", "rejected", "uploaded"].includes(status)) return bad("Unknown ID status.");
   if (status !== "uploaded" && !(booking.get("idProof.docs") ?? []).length) return bad("There is no ID on this booking yet.");

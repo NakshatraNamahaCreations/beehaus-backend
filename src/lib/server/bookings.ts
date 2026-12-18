@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { attachIdDocs, freeIdDocs } from "./idproof";
+import { attachIdDocs, freeIdDocs, idKind } from "./idproof";
 import { addDays, isISODate, nightsBetween, todayIST } from "../dates";
 import { bill, convenienceFeeFor, quote } from "../pricing";
 import { toContent } from "../content";
@@ -20,7 +20,8 @@ function newRef() {
 }
 
 export type BookingInput = {
-  idDocs?: unknown; // the guest's Aadhaar uploads (ids from /api/id-documents)
+  idDocs?: unknown; // the guest's ID uploads (ids from /api/id-documents)
+  idKind?: unknown; // which ID it is: aadhaar | pan | voter | driving | passport
   suite?: unknown;
   checkIn?: unknown;
   checkOut?: unknown;
@@ -133,9 +134,11 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
     return { error: `Sorry, ${suite.name} is no longer free for those dates. Please pick other dates.`, conflict: true } as const;
   }
 
-  // Website guests upload their Aadhaar card with the booking (front at least)
+  // Website guests upload a government ID with the booking (Aadhaar, PAN, Voter ID…)
   const idDocs = await freeIdDocs(input.idDocs);
-  if (source === "website" && !idDocs.length) return { error: "Please upload your Aadhaar card (a photo or PDF) to book." } as const;
+  const kind = idKind(input.idKind);
+  if (source === "website" && !kind) return { error: "Please choose which government ID you are giving." } as const;
+  if (source === "website" && !idDocs.length) return { error: "Please upload your government ID (a photo or PDF) to book." } as const;
 
   const nightly = await nightlyPrices(suite, checkIn, checkOut, p?.rate);
   const extras = quote(suite, nights, addons, allAddons).addons;
@@ -179,7 +182,7 @@ export async function createBooking(input: BookingInput, source: "website" | "ad
         status,
         source: (source === "admin" ? p?.source || "phone" : "website") as BookingSource,
         ...(stamp ? { [stamp]: new Date() } : {}),
-        ...(idDocs.length ? { idProof: { docs: idDocs, status: "uploaded" } } : {}),
+        ...(idDocs.length ? { idProof: { kind: kind || undefined, docs: idDocs, status: "uploaded" } } : {}),
       });
       await attachIdDocs(idDocs, booking._id);
       return { booking } as const;

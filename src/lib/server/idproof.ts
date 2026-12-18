@@ -1,7 +1,18 @@
 import { isValidObjectId, type Types } from "mongoose";
 import { IdDoc } from "./models";
 
-/** Aadhaar card (or other ID) uploads: photos or a PDF. */
+/** Government ID a guest can give (stored as the key). */
+export const ID_KINDS: Record<string, string> = {
+  aadhaar: "Aadhaar card",
+  pan: "PAN card",
+  voter: "Voter ID",
+  driving: "Driving licence",
+  passport: "Passport",
+};
+/** A known ID kind, or "" */
+export const idKind = (v: unknown) => (typeof v === "string" && ID_KINDS[v] ? v : "");
+
+/** Government ID uploads: photos or a PDF. */
 export const ID_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
 export const ID_MAX_BYTES = 5 * 1024 * 1024;
 export const ID_SIDES = ["front", "back", "other"] as const;
@@ -11,8 +22,8 @@ const UNATTACHED_HOURS = 3;
 
 /** Check an uploaded file; returns an error message or "". */
 export function idFileError(file: unknown) {
-  if (!(file instanceof File)) return "Choose a photo or PDF of your Aadhaar card.";
-  if (!ID_TYPES[file.type]) return "Please upload a photo (JPG, PNG) or a PDF of your Aadhaar card.";
+  if (!(file instanceof File)) return "Choose a photo or PDF of your government ID.";
+  if (!ID_TYPES[file.type]) return "Please upload a photo (JPG, PNG) or a PDF of your ID.";
   if (file.size > ID_MAX_BYTES) return "That file is too large. Please use one under 5 MB.";
   if (file.size < 1024) return "That file looks empty. Please choose another.";
   return "";
