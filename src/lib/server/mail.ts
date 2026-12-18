@@ -39,7 +39,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&
 // The website's dark theme
 const C = { bg: "#161513", card: "#1d1b19", line: "#34302b", ink: "#f4ece0", muted: "#b5aa9b", gold: "#d9b36c" };
 
-async function compose(b: BookingRecord) {
+export async function compose(b: BookingRecord) {
   const content = toContent(await loadContentRecord());
   const { site } = content;
   const suite = content.allSuites.find((s) => s.slug === b.suite);
