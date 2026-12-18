@@ -59,6 +59,14 @@ const bookingSchema = new Schema(
     invoiceNo: { type: String, sparse: true, unique: true },
     invoiceDate: Date,
     confirmationEmailAt: Date, // when the confirmation email last went to the guest
+    // Guest ID (Aadhaar card) for check-in. The files are private (IdDoc): only signed-in admins open them.
+    idProof: {
+      docs: { type: [Schema.Types.ObjectId], default: undefined },
+      status: { type: String, enum: ["", "uploaded", "verified", "rejected"] },
+      note: String, // e.g. why it was rejected
+      checkedAt: Date,
+      checkedBy: String,
+    },
     confirmedAt: Date,
     checkedInAt: Date,
     checkedOutAt: Date,
@@ -127,6 +135,22 @@ const mediaSchema = new Schema(
   { timestamps: true },
 );
 
+/**
+ * ID documents (Aadhaar card photos or PDF). Never public. An upload not yet attached to a
+ * booking (the guest is still filling the form) is deleted by MongoDB after expireAt.
+ */
+const idDocSchema = new Schema(
+  {
+    data: { type: Buffer, required: true },
+    type: { type: String, required: true },
+    size: { type: Number, required: true },
+    side: { type: String, enum: ["front", "back", "other"], default: "front" },
+    booking: { type: Schema.Types.ObjectId, index: true, default: null },
+    expireAt: { type: Date, expires: 0 },
+  },
+  { timestamps: true },
+);
+
 export type BookingDoc =InferSchemaType<typeof bookingSchema> & { _id: mongoose.Types.ObjectId };
 export type BlockDoc = InferSchemaType<typeof blockSchema> & { _id: mongoose.Types.ObjectId };
 
@@ -138,4 +162,5 @@ export const PriceNight =
 export const Admin = (mongoose.models.Admin as Model<InferSchemaType<typeof adminSchema>>) || mongoose.model("Admin", adminSchema);
 export const ContentDoc =
   (mongoose.models.Content as Model<InferSchemaType<typeof contentSchema>>) || mongoose.model("Content", contentSchema);
+export const IdDoc = (mongoose.models.IdDoc as Model<InferSchemaType<typeof idDocSchema>>) || mongoose.model("IdDoc", idDocSchema);
 export const Media = (mongoose.models.Media as Model<InferSchemaType<typeof mediaSchema>>) || mongoose.model("Media", mediaSchema);

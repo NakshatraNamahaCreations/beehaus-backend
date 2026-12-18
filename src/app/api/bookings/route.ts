@@ -1,5 +1,6 @@
 import { toContent } from "@/lib/content";
 import { createBooking } from "@/lib/server/bookings";
+import { deleteIdDocs } from "@/lib/server/idproof";
 import { loadContentRecord } from "@/lib/server/content";
 import { db } from "@/lib/server/db";
 import { bad, handle } from "@/lib/server/http";
@@ -28,6 +29,7 @@ export const POST = handle(async (req: Request) => {
       // Payment couldn't start: don't keep the nights held for nothing
       console.error("[bookings] Razorpay order failed", b.ref, err);
       await b.deleteOne();
+      await deleteIdDocs(b._id);
       // Razorpay caps one payment (long stays can cost more): send the guest to the team instead
       if (/maximum amount/i.test(String(err))) {
         const phone = toContent(await loadContentRecord()).site.phone;

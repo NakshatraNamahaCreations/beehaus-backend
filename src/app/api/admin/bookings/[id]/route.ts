@@ -1,4 +1,5 @@
 import { isValidObjectId } from "mongoose";
+import { deleteIdDocs } from "@/lib/server/idproof";
 import { currentAdmin, unauthorized } from "@/lib/server/auth";
 import { updateBooking } from "@/lib/server/bookings";
 import { confirmByEmailOnce } from "@/lib/server/mail";
@@ -36,6 +37,7 @@ export const DELETE = handle(async (_req: Request, ctx: RouteContext<"/api/admin
   const { id } = await ctx.params;
   if (!isValidObjectId(id)) return bad("Booking not found.", 404);
   await db();
-  await Booking.findByIdAndDelete(id);
+  const gone = await Booking.findByIdAndDelete(id);
+  if (gone) await deleteIdDocs(gone._id); // the guest's ID goes with the booking
   return Response.json({ ok: true });
 });
